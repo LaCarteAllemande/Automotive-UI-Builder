@@ -1,60 +1,129 @@
+"use client";
 import Image from "next/image";
+import { DndContext } from "@dnd-kit/core";
+import { useState } from "react";
 import { orbitron } from "./fonts";
-import GridContainer from "./components/GridContainer";
+import Grid from "./components/GridComponents/Grid";
+import Palette from "./components/PaletteItems/Palette";
+import { CellState } from "./components/models/CellState";
 const rows = 3;
 const cols = 7;
+import { Cell } from "./components/models/Cell"
+
+
+
 export default function Home() {
+  const [grid, setGrid] = useState<Cell[][]>(
+    Array.from({ length: rows }, (_, rowIndex) =>
+      Array.from({ length: cols }, (_, colIndex) => ({
+        id: `${rowIndex}-${colIndex}`,
+        width: 1,
+        height: 1,
+        state: CellState.Enable
+
+      }))
+    )
+  );
+
+  const [activeItem, setActiveItem] = useState<{ id: string; width: number; height: number } | null>(null);
+  const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
+  const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
+  const paletteItems = [
+    { id: "comp1", label: "1x1", width: 1, height: 1 },
+    { id: "meteorological", label: "1x2", width: 1, height: 2 },
+    { id: "comp3", label: "1x2", width: 1, height: 2 },
+    { id: "spotify", label: "2x2", width: 2, height: 2 },
+  ];
+
+  const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
+    setGrid(prevGrid => {
+      const newGrid = prevGrid.map(r => [...r]);
+      if (newGrid[row][col].state === CellState.Occupied){return newGrid}
+      newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state:CellState.Occupied }
+      for (let r = row; r < row + component.height; r++) {
+        for (let c = col; c < col + component.width; c++) {
+          if (r != row || c != col && newGrid[r][c]){
+            newGrid[r][c].state = CellState.Disable
+          }
+        }
+      }
+      console.log(newGrid)
+      return newGrid;
+    });
+    
+  };
+
+
+  const handleHover = (event: any) => {
+    const { active, over } = event;
+    if (!over || !activeItem) {
+      setHighlightCells([]);
+      setInvalidCells([]);
+      return;
+    }
+  
+    const { row, col } = over.data.current;
+  
+    // Compute the cells the component would occupy
+    const cells = getCellsForPlacement(
+      row,
+      col,
+      activeItem.width,
+      activeItem.height,
+      rows,
+      cols
+    );
+  
+    if (cells.length === 0) {
+      // Component doesn't fit in this position → mark single hovered cell as invalid
+      setHighlightCells([]);
+      setInvalidCells([{ row, col }]);
+    } else {
+      // Component fits → highlight valid cells
+      setHighlightCells(cells);
+      setInvalidCells([]);
+    }
+  };
+
+
   return (
     <div className="flex items-center justify-items-center h-screen">
-      <main className="h-screen w-full  ">
-        <div className="h-full flex items-center justify-center max-w-[1920px] max-h-[720px] bg-green-400">
-          <div
-            className="grid  gap-[30px]  h-full w-full p-[45px] bg-black"
-            style={{
-              gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-            }}
-          >
-            {Array.from({ length: rows * cols }).map((_, index) => (
-              <GridContainer key={index}></GridContainer>
-            ))}
+      <DndContext onDragStart={(event) => {
+        const item = paletteItems.find(i => i.id === event.active.id);
+        if (item) setActiveItem(item);
+      }}
+        onDragMove={handleHover} // called when hovering cells
+        onDragEnd={(event) => {
+          const { active, over } = event;
+          if (!over || !activeItem) return;
+          const { row, col } = over.data.current;
+          handleDrop(activeItem, row, col);
+          setActiveItem(null);
+          setHighlightCells([]);
+          setInvalidCells([]);
+        }}>
+        <main className="h-full w-full  flex  flex-col ">
+          <div className="h-full flex items-center justify-center max-w-[1920px] max-h-[720px] ">
+            <Grid rows={3} cols={7} grid={grid} highlightCells={highlightCells} invalidCells={invalidCells} />
           </div>
-        </div>
-        <div className="border-solid border-t-1 border-white space-y-8 ">
-              <h1 className={`text-xl text-center pt-4 ${orbitron.className} font`}>Available Components</h1>
-              <div className="flex justify-around ">
-                <div className="bg-white text-black p-8 ">
-                  Component 1
-                </div>
-                <div className="bg-white text-black p-8 ">
-                  Component 2
-                </div>
-                <div className="bg-white text-black p-8 ">
-                  Component 3
-                </div>
-                <div className="bg-white text-black p-8 ">
-                  Component 4
-                </div>
-              </div>
-        </div>
-      </main>
-
+          <div className="border-t border-white  flex items-center flex-grow">
+            <Palette components={paletteItems} />
+          </div>
+        </main>
+      </DndContext>
     </div>
-    //   <div className="min-h-screen flex items-center justify-items-center">
-    //   <div
-    //     className="grid gap-4"
-    //     style={{
-    //       gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-    //       gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-    //     }}
-    //   >
-    //     {Array.from({ length: rows * cols }).map((_, index) => (
-    //       <GridContainer key={index}>Item {index + 1}</GridContainer>
-    //     ))}
-    //   </div>
-    // </div>
-
-
-
   );
+
+  function getCellsForPlacement(row: number, col: number, width: number, height: number, rows: number, cols: number) {
+    const cells: {row:number;col:number}[] = [];
+    for (let r = row; r < row + height; r++) {
+      for (let c = col; c < col + width; c++) {
+        if (r >= rows || c >= cols) return []; // component doesn't fit
+        if (grid[r][c]?.state === CellState.Occupied) return []
+        cells.push({ row: r, col: c });
+      }
+    }
+    return cells;
+  }
+
 }
