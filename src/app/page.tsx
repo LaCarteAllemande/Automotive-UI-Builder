@@ -1,103 +1,129 @@
+"use client";
 import Image from "next/image";
+import { DndContext } from "@dnd-kit/core";
+import { useState } from "react";
+import { orbitron } from "./fonts";
+import Grid from "./components/GridComponents/Grid";
+import Palette from "./components/PaletteItems/Palette";
+import { CellState } from "./components/models/CellState";
+const rows = 3;
+const cols = 7;
+import { Cell } from "./components/models/Cell"
+
+
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [grid, setGrid] = useState<Cell[][]>(
+    Array.from({ length: rows }, (_, rowIndex) =>
+      Array.from({ length: cols }, (_, colIndex) => ({
+        id: `${rowIndex}-${colIndex}`,
+        width: 1,
+        height: 1,
+        state: CellState.Enable
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      }))
+    )
+  );
+
+  const [activeItem, setActiveItem] = useState<{ id: string; width: number; height: number } | null>(null);
+  const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
+  const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
+  const paletteItems = [
+    { id: "comp1", label: "1x1", width: 1, height: 1 },
+    { id: "meteorological", label: "1x2", width: 1, height: 2 },
+    { id: "comp3", label: "1x2", width: 1, height: 2 },
+    { id: "spotify", label: "2x2", width: 2, height: 2 },
+  ];
+
+  const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
+    setGrid(prevGrid => {
+      const newGrid = prevGrid.map(r => [...r]);
+      if (newGrid[row][col].state === CellState.Occupied){return newGrid}
+      newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state:CellState.Occupied }
+      for (let r = row; r < row + component.height; r++) {
+        for (let c = col; c < col + component.width; c++) {
+          if (r != row || c != col && newGrid[r][c]){
+            newGrid[r][c].state = CellState.Disable
+          }
+        }
+      }
+      console.log(newGrid)
+      return newGrid;
+    });
+    
+  };
+
+
+  const handleHover = (event: any) => {
+    const { active, over } = event;
+    if (!over || !activeItem) {
+      setHighlightCells([]);
+      setInvalidCells([]);
+      return;
+    }
+  
+    const { row, col } = over.data.current;
+  
+    // Compute the cells the component would occupy
+    const cells = getCellsForPlacement(
+      row,
+      col,
+      activeItem.width,
+      activeItem.height,
+      rows,
+      cols
+    );
+  
+    if (cells.length === 0) {
+      // Component doesn't fit in this position → mark single hovered cell as invalid
+      setHighlightCells([]);
+      setInvalidCells([{ row, col }]);
+    } else {
+      // Component fits → highlight valid cells
+      setHighlightCells(cells);
+      setInvalidCells([]);
+    }
+  };
+
+
+  return (
+    <div className="flex items-center justify-items-center h-screen">
+      <DndContext onDragStart={(event) => {
+        const item = paletteItems.find(i => i.id === event.active.id);
+        if (item) setActiveItem(item);
+      }}
+        onDragMove={handleHover} // called when hovering cells
+        onDragEnd={(event) => {
+          const { active, over } = event;
+          if (!over || !activeItem) return;
+          const { row, col } = over.data.current;
+          handleDrop(activeItem, row, col);
+          setActiveItem(null);
+          setHighlightCells([]);
+          setInvalidCells([]);
+        }}>
+        <main className="h-full w-full  flex  flex-col ">
+          <div className="h-full flex items-center justify-center max-w-[1920px] max-h-[720px] ">
+            <Grid rows={3} cols={7} grid={grid} highlightCells={highlightCells} invalidCells={invalidCells} />
+          </div>
+          <div className="border-t border-white  flex items-center flex-grow">
+            <Palette components={paletteItems} />
+          </div>
+        </main>
+      </DndContext>
     </div>
   );
+
+  function getCellsForPlacement(row: number, col: number, width: number, height: number, rows: number, cols: number) {
+    const cells: {row:number;col:number}[] = [];
+    for (let r = row; r < row + height; r++) {
+      for (let c = col; c < col + width; c++) {
+        if (r >= rows || c >= cols) return []; // component doesn't fit
+        if (grid[r][c]?.state === CellState.Occupied) return []
+        cells.push({ row: r, col: c });
+      }
+    }
+    return cells;
+  }
+
 }
