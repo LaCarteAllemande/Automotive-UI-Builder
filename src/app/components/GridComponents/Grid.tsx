@@ -15,7 +15,9 @@ interface GridProps {
   cols: number;
   grid: Cell[][];
   highlightCells: CellHighlight[]; 
-  invalidCells: CellHighlight[];  
+  invalidCells: CellHighlight[];
+  onRemoveComponent?: (row: number, col: number) => void;
+  onRelocateComponent?: (fromRow: number, fromCol: number, toRow: number, toCol: number) => void;
 }
 
 const cellComponents: Record<string, React.FC<any>> = {
@@ -23,7 +25,7 @@ const cellComponents: Record<string, React.FC<any>> = {
   "meteorological" :  MeteorologicalComponent
 };
 
-export default function Grid({ rows, cols, grid, highlightCells , invalidCells}: GridProps) {
+export default function Grid({ rows, cols, grid, highlightCells, invalidCells, onRemoveComponent, onRelocateComponent }: GridProps) {
   return (
     <div
       className="grid gap-[30px] h-full w-full  p-4 mx-[45px]"
@@ -47,11 +49,19 @@ export default function Grid({ rows, cols, grid, highlightCells , invalidCells}:
     if (cell.state === CellState.Occupied) {
       const SpecificComponent = cellComponents[cell.id];
       if (SpecificComponent) {
-        return <SpecificComponent key={`${r}-${c}`} cell={cell} span={
-          cell.width && cell.height
-            ? { width: cell.width, height: cell.height }
-            : undefined
-        }/>;
+        return <SpecificComponent 
+          key={`${r}-${c}`} 
+          cell={cell} 
+          span={
+            cell.width && cell.height
+              ? { width: cell.width, height: cell.height }
+              : undefined
+          }
+          row={r}
+          col={c}
+          onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : () => {}}
+          onRelocate={onRelocateComponent ? (toRow: number, toCol: number) => onRelocateComponent(r, c, toRow, toCol) : () => {}}
+        />;
       }
       //return null; // if no match
     }

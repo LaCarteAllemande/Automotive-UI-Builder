@@ -29,10 +29,14 @@ export default function Home() {
   const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
   const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
   const paletteItems = [
-    { id: "comp1", label: "1x1", width: 1, height: 1 },
-    { id: "meteorological", label: "1x2", width: 1, height: 2 },
-    { id: "comp3", label: "1x2", width: 1, height: 2 },
-    { id: "spotify", label: "2x2", width: 2, height: 2 },
+    { id: "comp1", label: "Basic Widget", width: 1, height: 1 },
+    { id: "meteorological", label: "Weather", width: 1, height: 2 },
+    { id: "comp3", label: "Navigation", width: 1, height: 2 },
+    { id: "spotify", label: "Music Player", width: 2, height: 2 },
+    { id: "comp4", label: "Clock", width: 1, height: 1 },
+    { id: "comp5", label: "Speedometer", width: 2, height: 1 },
+    { id: "comp6", label: "Fuel Gauge", width: 1, height: 1 },
+    { id: "comp7", label: "Temperature", width: 1, height: 1 },
   ];
 
   const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
