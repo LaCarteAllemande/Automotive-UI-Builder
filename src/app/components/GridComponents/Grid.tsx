@@ -27,8 +27,9 @@ const cellComponents: Record<string, React.FC<any>> = {
 
 export default function Grid({ rows, cols, grid, highlightCells, invalidCells, onRemoveComponent, onRelocateComponent }: GridProps) {
   return (
+    // TODO: check if vertical margin is needed (py-45) 
     <div
-      className="grid gap-[30px] h-full w-full  p-4 mx-[45px]"
+      className="grid gap-[30px] h-full w-full  p-4 mx-[45px] py-[45px] "
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,

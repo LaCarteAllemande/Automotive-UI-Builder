@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { DndContext } from "@dnd-kit/core";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { orbitron } from "./fonts";
 import Grid from "./components/GridComponents/Grid";
 import Palette from "./components/PaletteItems/Palette";
@@ -38,6 +38,21 @@ export default function Home() {
     { id: "comp6", label: "Fuel Gauge", width: 1, height: 1 },
     { id: "comp7", label: "Temperature", width: 1, height: 1 },
   ];
+
+  const [isClusterMode, setClusterMode] = useState(false);
+
+  // Detect screen size
+  useEffect(() => {
+    const checkScreenSize = () => {
+      const { innerWidth, innerHeight } = window;
+      setClusterMode(innerWidth === 1920 && innerHeight === 720);
+    };
+    checkScreenSize(); // initial check
+    window.addEventListener("resize", checkScreenSize);
+    return () => window.removeEventListener("resize", checkScreenSize);
+  }, []);
+
+
 
   const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
     setGrid(prevGrid => {
@@ -110,9 +125,10 @@ export default function Home() {
           <div className="h-full flex items-center justify-center max-w-[1920px] max-h-[720px] ">
             <Grid rows={3} cols={7} grid={grid} highlightCells={highlightCells} invalidCells={invalidCells} />
           </div>
-          <div className="border-t border-white  flex items-center flex-grow">
+          {!isClusterMode ?           <div className="border-t border-white  flex items-center flex-grow">
             <Palette components={paletteItems} />
-          </div>
+          </div> : ""}
+
         </main>
       </DndContext>
     </div>
