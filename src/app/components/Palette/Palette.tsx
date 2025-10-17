@@ -3,10 +3,12 @@
 import React, { useRef, useState, useEffect } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { SpotifyItem } from "./SpotifyItem";
-import { MeteorologicalItem } from "./MeteorologicalItem";
+import { SpotifyItem } from "./Items/SpotifyItem";
+import { MeteorologicalItem } from "./Items/MeteorologicalItem";
+import { ItemContainer } from "./Items/ItemContainer";
+import { ComponentData } from "../models/ComponentData";
 
-function ComponentItem({
+export function ComponentItem({
   id,
   label,
   x,
@@ -17,7 +19,9 @@ function ComponentItem({
   x: number;
   y: number;
 }) {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id });
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+    id,
+  });
 
   const style = {
     transform: CSS.Translate.toString(transform),
@@ -31,19 +35,14 @@ function ComponentItem({
       {...listeners}
       {...attributes}
       style={style}
-      className="border border-orange-500 p-4 cursor-grab active:cursor-grabbing select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
+      className="w-full h-full overflow-hidden border border-orange-500 p-4 cursor-grab active:cursor-grabbing select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
     >
       {label}
     </div>
   );
 }
 
-interface ComponentData {
-  id: string;
-  label: string;
-  width: number;
-  height: number;
-}
+
 
 const componentMap: Record<string, React.FC<any>> = {
   spotify: SpotifyItem,
@@ -123,13 +122,7 @@ export default function Palette({ components }: PaletteProps) {
   };
 
   return (
-    <div className="relative w-full bg-gray-900/50 backdrop-blur-sm border-t border-gray-700">
-      {/* Header */}
-      <div className="px-6 py-3 border-b border-gray-700">
-        <h3 className="text-white text-lg font-semibold">Component Library</h3>
-        <p className="text-gray-400 text-sm">Drag components to the grid above</p>
-      </div>
-
+    <div className="relative w-full h-full flex justify-center items-center bg-gray-900/50 backdrop-blur-sm border-t border-gray-700">
       {/* Navigation arrows */}
       <button
         onClick={() => scroll("left")}
@@ -178,7 +171,8 @@ export default function Palette({ components }: PaletteProps) {
       {/* Carousel */}
       <div
         ref={carouselRef}
-        className="flex items-center gap-6 px-20 py-6 w-full snap-x snap-mandatory scroll-smooth overflow-x-auto scrollbar-hide"
+        // px-20 ?
+        className="flex items-center  h-full justify-around gap-6 px-20  w-full snap-x snap-mandatory scroll-smooth  scrollbar-hide"
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",
@@ -188,49 +182,49 @@ export default function Palette({ components }: PaletteProps) {
           let Comp = componentMap[comp.id];
           if (!Comp) Comp = ComponentItem;
 
-          const sizeStyle = getSizeStyle(comp.width, comp.height);
-          const isSelected = selectedComponent === comp.id;
-
           return (
-            <div
-              key={comp.id}
-              className={`flex-shrink-0 snap-center flex flex-col items-center justify-center transition-all duration-200 ${
-                isSelected ? "scale-105" : "hover:scale-102"
-              }`}
-              style={sizeStyle}
-            >
-              <div
-                className={`relative cursor-pointer transition-all duration-200 ${
-                  isSelected ? "ring-2 ring-blue-400 ring-offset-2 ring-offset-gray-900" : ""
-                }`}
-                onClick={() => handleComponentClick(comp.id)}
-              >
-                <Comp
-                  id={comp.id}
-                  label={comp.label}
-                  x={comp.width}
-                  y={comp.height}
-                />
-                {isSelected && (
-                  <div className="absolute -top-2 -right-2 w-4 h-4 bg-blue-400 rounded-full flex items-center justify-center">
-                    <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                )}
-              </div>
+            <ItemContainer key={index.toString()} component={comp} wrapped={Comp} />
+            // <div
+            //   key={comp.id}
+            //   className={`flex-shrink-0 snap-center flex flex-col items-center justify-center transition-all duration-200 ${
+            //     isSelected ? "scale-105" : "hover:scale-102"
+            //   }`}
+            //   style={sizeStyle}
+            // >
+            //   <div
+            //     className={`relative cursor-pointer transition-all duration-200 ${
+            //       isSelected ? "ring-2 ring-blue-400 ring-offset-2 ring-offset-gray-900" : ""
+            //     }`}
+            //     onClick={() => handleComponentClick(comp.id)}
+            //   >
+            //     <Comp
+            //       id={comp.id}
+            //       label={comp.label}
+            //       x={comp.width}
+            //       y={comp.height}
+            //     />
+            //     {/* {isSelected && (
+            //       <div className="absolute -top-2 -right-2 w-4 h-4 bg-blue-400 rounded-full flex items-center justify-center">
+            //         <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
+            //           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            //         </svg>
+            //       </div>
+            //     )} */}
+            //   </div>
               
-              {/* Component info */}
-              <div className="mt-2 text-center">
-                <div className="text-white text-xs font-medium">{comp.label}</div>
-                <div className="text-gray-400 text-xs">{comp.width}×{comp.height}</div>
-              </div>
-            </div>
+            //   <div className="mt-2 text-center">
+            //   {/* Component info */}
+            //     <div className="text-white text-xs font-medium">{comp.label}</div>
+            //     <div className="text-gray-400 text-xs">{comp.width}×{comp.height}</div>
+            //   </div>
+            // </div>
           );
         })}
       </div>
 
-      {/* Scroll indicators */}
+      {/* TODO */}
+      
+      {/* Scroll indicators
       <div className="flex justify-center gap-2 pb-4">
         {Array.from({ length: Math.ceil(components.length / 3) }).map((_, index) => (
           <div
@@ -240,7 +234,7 @@ export default function Palette({ components }: PaletteProps) {
             }`}
           />
         ))}
-      </div>
+      </div> */}
     </div>
   );
 }
