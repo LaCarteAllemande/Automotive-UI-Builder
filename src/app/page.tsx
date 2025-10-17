@@ -4,7 +4,7 @@ import { DndContext } from "@dnd-kit/core";
 import { useState, useEffect } from "react";
 import { orbitron } from "./fonts";
 import Grid from "./components/GridComponents/Grid";
-import Palette from "./components/PaletteItems/Palette";
+import Palette from "./components/Palette/Palette";
 import { CellState } from "./components/models/CellState";
 const rows = 3;
 const cols = 7;
@@ -35,7 +35,7 @@ export default function Home() {
     { id: "spotify", label: "Music Player", width: 2, height: 2 },
     { id: "comp4", label: "Clock", width: 1, height: 1 },
     { id: "comp5", label: "Speedometer", width: 2, height: 1 },
-    { id: "comp6", label: "Fuel Gauge", width: 1, height: 1 },
+    { id: "comp6", label: "Fuel Gauge", width: 3, height: 3 },
     { id: "comp7", label: "Temperature", width: 1, height: 1 },
   ];
 
@@ -122,10 +122,11 @@ export default function Home() {
           setInvalidCells([]);
         }}>
         <main className="h-full w-full  flex  flex-col ">
-          <div className="h-full flex items-center justify-center max-w-[1920px] max-h-[720px] ">
+          <div className="h-full flex items-center justify-center min-w-[1920px] min-h-[720px] max-w-[1920px] max-h-[720px] ">
             <Grid rows={3} cols={7} grid={grid} highlightCells={highlightCells} invalidCells={invalidCells} />
           </div>
-          {!isClusterMode ?           <div className="border-t border-white  flex items-center flex-grow">
+          {!isClusterMode ?           
+          <div className="border-t border-white  flex items-center flex-grow">
             <Palette components={paletteItems} />
           </div> : ""}
 
