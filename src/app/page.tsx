@@ -3,7 +3,7 @@ import Image from "next/image";
 import { DndContext } from "@dnd-kit/core";
 import { useState, useEffect } from "react";
 import { orbitron } from "./fonts";
-import Grid from "./components/GridComponents/Grid";
+import Grid from "./components/Grid/Grid";
 import Palette from "./components/Palette/Palette";
 import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
@@ -28,6 +28,7 @@ export default function Home() {
   const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
   const [isClusterMode, setClusterMode] = useState(false);
   const [isPaletteVisible, setPaletteVisible] = useState(true);
+  const [showCells, setShowCells] = useState(false);
 
   const paletteItems = [
     { id: "comp1", label: "Basic Widget", width: 1, height: 1 },
@@ -89,11 +90,14 @@ export default function Home() {
     <div className="flex items-center justify-items-center h-screen overflow-hidden">
       <DndContext
         onDragStart={(event) => {
+          console.log(grid)
           const item = paletteItems.find((i) => i.id === event.active.id);
           if (item) setActiveItem(item);
+          setShowCells(true)
         }}
         onDragMove={handleHover}
         onDragEnd={(event) => {
+          setShowCells(false)
           const { active, over } = event;
           if (!over || !activeItem) return;
           const { row, col } = over.data.current;
@@ -101,6 +105,7 @@ export default function Home() {
           setActiveItem(null);
           setHighlightCells([]);
           setInvalidCells([]);
+          
         }}
       >
         <main className="h-screen w-full flex flex-col  ">
@@ -118,6 +123,7 @@ export default function Home() {
               grid={grid}
               highlightCells={highlightCells}
               invalidCells={invalidCells}
+              showCells={showCells}
             />
           </div>
           {/* Palette with smooth slide animation */}
