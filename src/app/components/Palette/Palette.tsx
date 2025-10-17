@@ -35,7 +35,7 @@ export function ComponentItem({
       {...listeners}
       {...attributes}
       style={style}
-      className="w-full h-full border border-orange-500 p-4 cursor-grab active:cursor-grabbing select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
+      className="w-full h-full overflow-hidden border border-orange-500 p-4 cursor-grab active:cursor-grabbing select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
     >
       {label}
     </div>
