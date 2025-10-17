@@ -3,8 +3,9 @@
 import {Cell} from "../models/Cell";
 import { CellState } from "../models/CellState";
 import GridCell from "./GridCell"
-import { BigCell } from "./Spotify"
+import { Spotify } from "./Spotify"
 import {MeteorologicalComponent } from './Meteo'
+import { ComponentContainer } from "./ComponentContainer";
 interface CellHighlight {
   row: number;
   col: number;
@@ -16,16 +17,17 @@ interface GridProps {
   grid: Cell[][];
   highlightCells: CellHighlight[]; 
   invalidCells: CellHighlight[];
+  showCells: boolean;
   onRemoveComponent?: (row: number, col: number) => void;
   onRelocateComponent?: (fromRow: number, fromCol: number, toRow: number, toCol: number) => void;
 }
 
 const cellComponents: Record<string, React.FC<any>> = {
-  "spotify": BigCell,
+  "spotify": Spotify,
   "meteorological" :  MeteorologicalComponent
 };
 
-export default function Grid({ rows, cols, grid, highlightCells, invalidCells, onRemoveComponent, onRelocateComponent }: GridProps) {
+export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent, onRelocateComponent }: GridProps) {
   return (
     // TODO: check if vertical margin is needed (py-45) 
     <div
@@ -49,20 +51,16 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, o
     // handle occupied state (return the specific component for the ID)
     if (cell.state === CellState.Occupied) {
       const SpecificComponent = cellComponents[cell.id];
+      
       if (SpecificComponent) {
-        return <SpecificComponent 
-          key={`${r}-${c}`} 
-          cell={cell} 
-          span={
-            cell.width && cell.height
-              ? { width: cell.width, height: cell.height }
-              : undefined
-          }
-          row={r}
-          col={c}
-          onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : () => {}}
-          onRelocate={onRelocateComponent ? (toRow: number, toCol: number) => onRelocateComponent(r, c, toRow, toCol) : () => {}}
-        />;
+        return <ComponentContainer component={SpecificComponent} key={`${r}-${c}`}
+        cell={cell}
+        span={{ width: cell.width, height: cell.height }}
+        row={r}
+        col={c}
+        onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : () => { } }
+        onRelocate={onRelocateComponent ? (toRow: number, toCol: number) => onRelocateComponent(r, c, toRow, toCol) : () => { } } id={""}/>
+    
       }
       //return null; // if no match
     }
@@ -83,6 +81,7 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, o
           (hc) => hc.row === r && hc.col === c
         )}
         isInvalid={invalidCells.some((ic) => ic.row === r && ic.col === c)}
+        displayCell={showCells}
       />
     );
   }

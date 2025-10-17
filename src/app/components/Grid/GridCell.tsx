@@ -11,6 +11,7 @@ interface GridCellProps {
   onHover?: (row: number, col: number) => void;
   isHighlighted?: boolean;
   isInvalid?: boolean;
+  displayCell : boolean
 }
 
 export default function GridCell({
@@ -21,6 +22,7 @@ export default function GridCell({
   onHover,
   isHighlighted,
   isInvalid,
+  displayCell
 }: GridCellProps) {
   // Each cell has a unique droppable id
   const { setNodeRef, isOver } = useDroppable({
@@ -46,13 +48,14 @@ export default function GridCell({
         gridColumnEnd: span ? `span ${span.width}` : undefined,
         gridRowEnd: span ? `span ${span.height}` : undefined,
       }}
-      className={`border border-gray-700 flex items-center justify-center transition-colors duration-150 ${
+      className={`border border-gray-700 flex items-center justify-center transition-all duration-150 ${
         isInvalid
           ? "bg-red-600"
           : isHighlighted
           ? "bg-green-600"
           : "bg-gray-800"
-      }`}
+      }
+      ${displayCell ? "opacity-100": "opacity-0"}`}
     >
         <div className="text-white text-sm select-none"></div>
     </div>
