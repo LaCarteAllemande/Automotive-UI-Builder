@@ -7,8 +7,8 @@ import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
 import ClientOnly from "./components/ClientOnly";
 
-const rows = 3;
-const cols = 7;
+const NB_ROWS = 3;
+const NB_COLS = 7;
 
 export default function Home() {
   // Configure sensors with better control
@@ -21,8 +21,8 @@ export default function Home() {
   );
 
   const [grid, setGrid] = useState<Cell[][]>(
-    Array.from({ length: rows }, (_, rowIndex) =>
-      Array.from({ length: cols }, (_, colIndex) => ({
+    Array.from({ length: NB_ROWS }, (_, rowIndex) =>
+      Array.from({ length: NB_COLS }, (_, colIndex) => ({
         id: `${rowIndex}-${colIndex}`,
         width: 1,
         height: 1,
@@ -39,6 +39,8 @@ export default function Home() {
   const [showCells, setShowCells] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dndKey, setDndKey] = useState(0);
+
+
 
   // Manual reset function for debugging
   const resetDragState = () => {
@@ -78,21 +80,21 @@ export default function Home() {
   }, []);
 
   // Monitor drag state and auto-reset if stuck
-  useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+  // useEffect(() => {
+  //   let timeoutId: NodeJS.Timeout;
     
-    if (isDragging) {
-      // If dragging for more than 5 seconds, force reset (reduced from 10)
-      timeoutId = setTimeout(() => {
-        console.warn('⚠️ Drag operation timed out after 5 seconds, force resetting');
-        forceResetDragState();
-      }, 5000);
-    }
+  //   if (isDragging) {
+  //     // If dragging for more than 5 seconds, force reset (reduced from 10)
+  //     timeoutId = setTimeout(() => {
+  //       console.warn('⚠️ Drag operation timed out after 5 seconds, force resetting');
+  //       forceResetDragState();
+  //     }, 5000);
+  //   }
     
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [isDragging]);
+  //   return () => {
+  //     if (timeoutId) clearTimeout(timeoutId);
+  //   };
+  // }, [isDragging]);
 
   // Monitor for stuck drag state on mouse interactions
   useEffect(() => {
@@ -192,15 +194,20 @@ export default function Home() {
   }, []);
 
   const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
+    if (getCellsForPlacement(row, col, component.width, component.height, 0, 0, [] ).length === 0) {return}
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
       if (newGrid[row][col].state === CellState.Occupied) return newGrid;
       newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
       for (let r = row; r < row + component.height; r++) {
         for (let c = col; c < col + component.width; c++) {
-          if ((r != row || c != col) && newGrid[r][c]) {
-            newGrid[r][c].state = CellState.Disable;
+          // before doing anything else we check if we are not exceed the grid
+          if (r < NB_ROWS && c < NB_COLS){
+            if ((r != row || c != col) && newGrid[r][c]) {
+              newGrid[r][c].state = CellState.Disable;
+            }
           }
+
         }
       }
       return newGrid;
@@ -218,6 +225,8 @@ export default function Home() {
       
       const { row, col } = over.data.current;
       
+      // console.log(row, col, activeItem.)
+      //if (isSpotAvailable(row, col, activeItem?.width, activeItem?.height))
       // Check if it's a new component from palette or existing component being relocated
       if (active.data.current?.type === "existing-component") {
         // Handle hovering for existing component relocation
@@ -243,7 +252,7 @@ export default function Home() {
             })
           );
           
-          const cells = getCellsForPlacement(row, col, component.width, component.height, rows, cols, tempGrid);
+          const cells = getCellsForPlacement(row, col, component.width, component.height, NB_ROWS, NB_COLS, tempGrid);
           if (cells.length === 0) {
             setHighlightCells([]);
             setInvalidCells([{ row, col }]);
@@ -254,7 +263,7 @@ export default function Home() {
         }
       } else if (activeItem) {
         // Handle hovering for new component from palette
-        const cells = getCellsForPlacement(row, col, activeItem.width, activeItem.height, rows, cols);
+        const cells = getCellsForPlacement(row, col, activeItem.width, activeItem.height, NB_ROWS, NB_COLS);
         if (cells.length === 0) {
           setHighlightCells([]);
           setInvalidCells([{ row, col }]);
@@ -289,7 +298,7 @@ export default function Home() {
       // Reset all cells that were occupied or disabled by this component
       for (let r = row; r < row + component.height; r++) {
         for (let c = col; c < col + component.width; c++) {
-          if (r < rows && c < cols && newGrid[r][c]) {
+          if (r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
             newGrid[r][c] = {
               id: `${r}-${c}`,
               width: 1,
@@ -321,7 +330,7 @@ export default function Home() {
       // This must happen BEFORE checking if the new position is valid
       for (let r = fromRow; r < fromRow + component.height; r++) {
         for (let c = fromCol; c < fromCol + component.width; c++) {
-          if (r < rows && c < cols && newGrid[r][c]) {
+          if (r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
             newGrid[r][c] = {
               id: `${r}-${c}`,
               width: 1,
@@ -334,7 +343,7 @@ export default function Home() {
       
       // NOW check if the new position is valid (after removing the component)
       // Pass the modified newGrid so it checks against the cleared state
-      const cells = getCellsForPlacement(toRow, toCol, component.width, component.height, rows, cols, newGrid);
+      const cells = getCellsForPlacement(toRow, toCol, component.width, component.height, NB_ROWS, NB_COLS, newGrid);
       if (cells.length === 0) {
         console.log('Invalid position for relocation, restoring original position');
         // Restore the component to its original position
@@ -347,7 +356,7 @@ export default function Home() {
         // Re-disable the cells that were occupied
         for (let r = fromRow; r < fromRow + component.height; r++) {
           for (let c = fromCol; c < fromCol + component.width; c++) {
-            if ((r !== fromRow || c !== fromCol) && r < rows && c < cols && newGrid[r][c]) {
+            if ((r !== fromRow || c !== fromCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
               newGrid[r][c].state = CellState.Disable;
             }
           }
@@ -366,7 +375,7 @@ export default function Home() {
       // Disable cells that are now occupied by the relocated component
       for (let r = toRow; r < toRow + component.height; r++) {
         for (let c = toCol; c < toCol + component.width; c++) {
-          if ((r !== toRow || c !== toCol) && r < rows && c < cols && newGrid[r][c]) {
+          if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
             newGrid[r][c].state = CellState.Disable;
           }
         }
@@ -579,13 +588,24 @@ export default function Home() {
     </div>
   );
 
-  function getCellsForPlacement(row: number, col: number, width: number, height: number, rows: number, cols: number, gridToCheck?: Cell[][]) {
-    const cells: { row: number; col: number }[] = [];
-    const checkGrid = gridToCheck || grid;
+  function isSpotAvailable(row: number, col: number, width: number, height: number) {
     for (let r = row; r < row + height; r++) {
       for (let c = col; c < col + width; c++) {
-        if (r >= rows || c >= cols) return [];
-        if (checkGrid[r][c]?.state === CellState.Occupied) return [];
+        if (r >= NB_ROWS || c >= NB_COLS) return false;
+        if (grid[r][c]?.state === CellState.Occupied) return false;
+      }
+    }
+
+  }
+  function getCellsForPlacement(row: number, col: number, width: number, height: number, rows: number, cols: number, gridToCheck?: Cell[][]) {
+    const cells: { row: number; col: number }[] = [];
+    //const checkGrid = gridToCheck || grid;
+    console.log(grid)
+    for (let r = row; r < row + height; r++) {
+      for (let c = col; c < col + width; c++) {
+        
+        if (r >= NB_ROWS || c >= NB_COLS) return [];
+        if (grid[r][c]?.state === CellState.Occupied || grid[r][c]?.state === CellState.Disable) return [];
         cells.push({ row: r, col: c });
       }
     }
