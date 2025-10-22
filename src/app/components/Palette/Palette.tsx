@@ -5,48 +5,35 @@ import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { SpotifyItem } from "./Items/SpotifyItem";
 import { MeteorologicalItem } from "./Items/MeteorologicalItem";
+import { NavigationItem } from "./Items/NavigationItem";
+import { ClockItem } from "./Items/ClockItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 
 export function ComponentItem({
-  id,
-  label,
-  x,
-  y,
+  component
 }: {
-  id: string;
-  label: string;
-  x: number;
-  y: number;
+  component: ComponentData;
 }) {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
-    id,
-  });
-
-  const style = {
-    transform: CSS.Translate.toString(transform),
-    transition: transform ? "none" : "transform 200ms ease",
-    touchAction: "none",
-  };
-
   return (
     <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      style={style}
-      className="w-full h-full overflow-hidden border border-orange-500 p-4 cursor-grab active:cursor-grabbing select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
+      className="w-full h-full overflow-hidden border border-orange-500 p-4 flex items-center justify-center select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
     >
-      {label}
+      <div className="text-center">
+        <div className="text-2xl mb-2">📦</div>
+        <div className="text-sm font-medium">{component.label}</div>
+      </div>
     </div>
   );
 }
 
 
 
-const componentMap: Record<string, React.FC<any>> = {
+const componentMap: Record<string, React.FC<{ component: ComponentData }>> = {
   spotify: SpotifyItem,
   meteorological: MeteorologicalItem,
+  comp3: NavigationItem,
+  comp4: ClockItem,
 };
 
 interface PaletteProps {

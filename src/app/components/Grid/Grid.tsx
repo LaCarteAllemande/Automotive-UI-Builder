@@ -5,7 +5,10 @@ import { CellState } from "../models/CellState";
 import GridCell from "./GridCell"
 import { Spotify } from "./Spotify"
 import {MeteorologicalComponent } from './Meteo'
+import { Navigation } from './Navigation'
+import { Clock } from './Clock'
 import { ComponentContainer } from "./ComponentContainer";
+import { ComponentInterface } from "./ComponentInterface";
 interface CellHighlight {
   row: number;
   col: number;
@@ -19,15 +22,16 @@ interface GridProps {
   invalidCells: CellHighlight[];
   showCells: boolean;
   onRemoveComponent?: (row: number, col: number) => void;
-  onRelocateComponent?: (fromRow: number, fromCol: number, toRow: number, toCol: number) => void;
 }
 
-const cellComponents: Record<string, React.FC<any>> = {
+const cellComponents: Record<string, React.FC<ComponentInterface>> = {
   "spotify": Spotify,
-  "meteorological" :  MeteorologicalComponent
+  "meteorological": MeteorologicalComponent,
+  "comp3": Navigation, // Navigation component
+  "comp4": Clock, // Clock component
 };
 
-export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent, onRelocateComponent }: GridProps) {
+export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent }: GridProps) {
   return (
     // TODO: check if vertical margin is needed (py-45) 
     <div
@@ -58,8 +62,8 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, s
         span={{ width: cell.width, height: cell.height }}
         row={r}
         col={c}
-        onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : () => { } }
-        onRelocate={onRelocateComponent ? (toRow: number, toCol: number) => onRelocateComponent(r, c, toRow, toCol) : () => { } } id={""}/>
+        onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : undefined}
+        id={cell.id}/>
     
       }
       //return null; // if no match

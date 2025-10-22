@@ -1,7 +1,37 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ComponentInterface } from "./ComponentInterface";
 
+type CurrentlyPlaying = {
+  is_playing?: boolean;
+  item?: {
+    name?: string;
+    artists?: { name: string }[];
+    album?: { images?: { url: string }[] };
+  };
+};
+
 export const Spotify: React.FC<ComponentInterface> = ({  }) => {
+  const [data, setData] = useState<CurrentlyPlaying | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchNow = async () => {
+      try {
+        const res = await fetch("/api/spotify/currently-playing", { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to fetch");
+        const json = await res.json();
+        if (mounted) setData(json);
+      } catch (e) {
+        // ignore for now
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchNow();
+    const id = setInterval(fetchNow, 10_000);
+    return () => { mounted = false; clearInterval(id); };
+  }, []);
 
   return (
     <div
@@ -10,19 +40,26 @@ export const Spotify: React.FC<ComponentInterface> = ({  }) => {
 
       {/* Album Art */}
       <div className="w-full aspect-square rounded-xl overflow-hidden mb-3">
-        <img
-          src="https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fi.scdn.co%2Fimage%2Fab67616d0000b273ef017e899c0547766997d874&f=1&nofb=1&ipt=3cbdafeea3f49dfed6dad012adc11f166c019c056e6bb4e4f2d4574eedcfb54e"
-          alt="Album Art"
-          className="w-full h-full object-cover"
-        />
+        {data?.item?.album?.images?.[0]?.url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={data.item.album.images[0].url}
+            alt="Album Art"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full bg-neutral-800" />
+        )}
       </div>
 
       {/* Track Info */}
       <div className="flex flex-col">
         <span className="text-sm font-semibold truncate">
-          Blinding Lights
+          {loading ? "Loading..." : data?.item?.name ?? "Not Playing"}
         </span>
-        <span className="text-xs text-gray-400 truncate">The Weeknd</span>
+        <span className="text-xs text-gray-400 truncate">
+          {data?.item?.artists?.map(a => a.name).join(", ") ?? ""}
+        </span>
       </div>
 
       {/* Player Controls */}
