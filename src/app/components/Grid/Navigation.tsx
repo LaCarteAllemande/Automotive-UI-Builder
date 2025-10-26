@@ -27,10 +27,10 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
   const [currentAddress, setCurrentAddress] = useState<string>("Getting location...");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  // Default destination (you can make this configurable)
-  // Using Milan city center as destination since you're in Italy
-  const defaultDestination = { lat: 45.4642, lng: 9.1900 }; // Milan city center
+  const [destination, setDestination] = useState<string>("");
+  const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDestinationInput, setShowDestinationInput] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -60,23 +60,25 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
           if (mounted) setCurrentAddress(geocodeData.address);
         }
 
-        // Get directions
-        const directionsResponse = await fetch(
-          `/api/google-maps/directions?originLat=${currentLocation.lat}&originLng=${currentLocation.lng}&destLat=${defaultDestination.lat}&destLng=${defaultDestination.lng}`
-        );
+        // Get directions only if we have a destination
+        if (destinationCoords) {
+          const directionsResponse = await fetch(
+            `/api/google-maps/directions?originLat=${currentLocation.lat}&originLng=${currentLocation.lng}&destLat=${destinationCoords.lat}&destLng=${destinationCoords.lng}`
+          );
 
-        if (directionsResponse.ok) {
-          const directionsData = await directionsResponse.json();
-          if (mounted) {
-            if (directionsData.error) {
-              setError(`Directions error: ${directionsData.error}`);
-            } else {
-              setNavigationData(directionsData);
+          if (directionsResponse.ok) {
+            const directionsData = await directionsResponse.json();
+            if (mounted) {
+              if (directionsData.error) {
+                setError(`Directions error: ${directionsData.error}`);
+              } else {
+                setNavigationData(directionsData);
+              }
             }
+          } else {
+            const errorData = await directionsResponse.json().catch(() => ({}));
+            if (mounted) setError(`Failed to get directions: ${errorData.error || directionsResponse.statusText}`);
           }
-        } else {
-          const errorData = await directionsResponse.json().catch(() => ({}));
-          if (mounted) setError(`Failed to get directions: ${errorData.error || directionsResponse.statusText}`);
         }
       } catch (err) {
         if (mounted) {
@@ -97,7 +99,37 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       mounted = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [destinationCoords]);
+
+  const handleDestinationSearch = async () => {
+    if (!destination.trim()) return;
+    
+    setIsSearching(true);
+    setError(null);
+    
+    try {
+      const response = await fetch(`/api/google-maps/geocode-address?address=${encodeURIComponent(destination)}`);
+      const data = await response.json();
+      
+      if (response.ok) {
+        setDestinationCoords(data.location);
+        setDestination(data.address); // Update with formatted address
+        setShowDestinationInput(false);
+      } else {
+        setError(data.error || "Failed to find destination");
+      }
+    } catch (err) {
+      setError("Failed to search destination");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleDestinationSearch();
+    }
+  };
 
   const formatAddress = (address: string) => {
     const parts = address.split(',');
@@ -126,8 +158,37 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
           <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-400' : error ? 'bg-red-400' : 'bg-green-400'} ${!loading && !error ? 'animate-pulse' : ''}`}></div>
           <span className="text-base font-bold">Navigation</span>
         </div>
-        <div className="text-xs text-blue-200 font-medium">GPS</div>
+        <button
+          onClick={() => setShowDestinationInput(!showDestinationInput)}
+          className="text-xs text-blue-200 font-medium hover:text-white transition-colors"
+        >
+          {showDestinationInput ? 'Cancel' : 'Set Destination'}
+        </button>
       </div>
+
+      {/* Destination Input */}
+      {showDestinationInput && (
+        <div className="mb-3 bg-blue-800/40 rounded-lg p-3">
+          <div className="text-xs text-blue-200 mb-2">Enter destination:</div>
+          <div className="flex space-x-2">
+            <input
+              type="text"
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="e.g., Milan city center"
+              className="flex-1 bg-blue-900/60 text-white text-sm px-2 py-1 rounded border border-blue-600 focus:outline-none focus:border-blue-400"
+            />
+            <button
+              onClick={handleDestinationSearch}
+              disabled={isSearching || !destination.trim()}
+              className="px-3 py-1 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-600 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
+            >
+              {isSearching ? '...' : 'Go'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col justify-center space-y-3">
@@ -141,12 +202,24 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
             <div className="text-lg font-bold text-red-300">Error</div>
             <div className="text-sm text-red-200">{error}</div>
           </div>
+        ) : !destinationCoords ? (
+          <div className="text-center">
+            <div className="text-lg font-bold text-blue-300">📍</div>
+            <div className="text-sm text-blue-200 mb-2">{address.street}</div>
+            <div className="text-xs text-blue-300">Click "Set Destination" to start navigation</div>
+          </div>
         ) : (
           <>
             {/* Current Location */}
             <div className="text-center">
               <div className="text-xl font-bold">{address.street}</div>
               <div className="text-sm text-blue-200">{address.city}</div>
+            </div>
+
+            {/* Destination */}
+            <div className="text-center">
+              <div className="text-xs text-blue-200">To:</div>
+              <div className="text-sm font-medium text-blue-300">{destination}</div>
             </div>
 
             {/* Route Info */}
@@ -181,10 +254,10 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       {/* Bottom Status */}
       <div className="flex items-center justify-between text-xs text-blue-200 pt-2 border-t border-blue-700">
         <span className="font-medium">
-          {loading ? "⏳ Connecting..." : error ? "❌ Error" : "✓ Route Active"}
+          {loading ? "⏳ Connecting..." : error ? "❌ Error" : destinationCoords ? "✓ Route Active" : "📍 Ready"}
         </span>
         <span>•</span>
-        <span>Traffic: {loading ? "..." : "Live"}</span>
+        <span>{destinationCoords ? "Live" : "Set destination"}</span>
       </div>
     </div>
   );
