@@ -42,9 +42,7 @@ export default function Home() {
 
 
 
-  // Manual reset function for debugging
   const resetDragState = () => {
-    console.log('Manually resetting drag state');
     setActiveItem(null);
     setHighlightCells([]);
     setInvalidCells([]);
@@ -54,7 +52,6 @@ export default function Home() {
 
   // Force reset all drag state
   const forceResetDragState = () => {
-    console.log('Force resetting all drag state - remounting DndContext');
     setActiveItem(null);
     setHighlightCells([]);
     setInvalidCells([]);
@@ -65,7 +62,6 @@ export default function Home() {
     setDndKey(prev => prev + 1);
   };
 
-  // Expose reset functions to window for debugging
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).resetDragState = resetDragState;
@@ -86,7 +82,6 @@ export default function Home() {
   //   if (isDragging) {
   //     // If dragging for more than 5 seconds, force reset (reduced from 10)
   //     timeoutId = setTimeout(() => {
-  //       console.warn('⚠️ Drag operation timed out after 5 seconds, force resetting');
   //       forceResetDragState();
   //     }, 5000);
   //   }
@@ -102,7 +97,6 @@ export default function Home() {
       // If we detect a mousedown while system thinks it's still dragging,
       // it means the drag state is stuck - auto reset
       if (isDragging) {
-        console.warn('⚠️ Detected mousedown while drag state is stuck, auto-resetting');
         forceResetDragState();
       }
     };
@@ -110,7 +104,6 @@ export default function Home() {
     const handleClick = (e: MouseEvent) => {
       // If clicking on something while drag state is stuck
       if (isDragging && !activeItem) {
-        console.warn('⚠️ Detected click with stuck drag state, auto-resetting');
         forceResetDragState();
       }
     };
@@ -134,7 +127,6 @@ export default function Home() {
       // Ctrl+Shift+R to force reset drag state
       if (event.ctrlKey && event.shiftKey && event.key === 'R') {
         event.preventDefault();
-        console.log('Force reset triggered by keyboard shortcut');
         forceResetDragState();
       }
     };
@@ -225,7 +217,6 @@ export default function Home() {
       
       const { row, col } = over.data.current;
       
-      // console.log(row, col, activeItem.)
       //if (isSpotAvailable(row, col, activeItem?.width, activeItem?.height))
       // Check if it's a new component from palette or existing component being relocated
       if (active.data.current?.type === "existing-component") {
@@ -276,22 +267,18 @@ export default function Home() {
         setInvalidCells([]);
       }
     } catch (error) {
-      console.error('Error in handleHover:', error);
       setHighlightCells([]);
       setInvalidCells([]);
     }
   };
 
   const handleRemoveComponent = (row: number, col: number) => {
-    console.log('Removing component at:', row, col);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
       
       // Get the component at the specified position
       const component = newGrid[row][col];
-      console.log('Component to remove:', component);
       if (!component || component.state !== CellState.Occupied) {
-        console.log('No component found or not occupied');
         return newGrid;
       }
       
@@ -309,20 +296,17 @@ export default function Home() {
         }
       }
       
-      console.log('Component removed successfully');
       return newGrid;
     });
   };
 
   const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
-    console.log('Relocating component from:', fromRow, fromCol, 'to:', toRow, toCol);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
       
       // Get the component to relocate
       const component = newGrid[fromRow][fromCol];
       if (!component || component.state !== CellState.Occupied) {
-        console.log('No component found to relocate');
         return newGrid;
       }
       
@@ -345,7 +329,6 @@ export default function Home() {
       // Pass the modified newGrid so it checks against the cleared state
       const cells = getCellsForPlacement(toRow, toCol, component.width, component.height, NB_ROWS, NB_COLS, newGrid);
       if (cells.length === 0) {
-        console.log('Invalid position for relocation, restoring original position');
         // Restore the component to its original position
         newGrid[fromRow][fromCol] = { 
           id: component.id, 
@@ -381,7 +364,6 @@ export default function Home() {
         }
       }
       
-      console.log('Component relocated successfully');
       return newGrid;
     });
   };
@@ -449,16 +431,12 @@ export default function Home() {
           key={dndKey}
           sensors={sensors}
           onDragStart={(event) => {
-            console.log('=== DRAG START ===');
-            console.log('Active:', event.active.id);
             
             // Check if drag state is stuck from previous operation
             if (isDragging) {
-              console.warn('⚠️ Drag started while already dragging - forcing reset first');
               forceResetDragState();
               // Small delay to let the reset complete
               setTimeout(() => {
-                console.log('Retry drag after reset');
               }, 50);
               return;
             }
@@ -474,47 +452,37 @@ export default function Home() {
             // Check if it's a new component from palette
             const item = paletteItems.find((i) => i.id === event.active.id);
             if (item) {
-              console.log('✓ Palette item detected:', item.label);
               setActiveItem(item);
               setShowCells(true);
             } else if (event.active.data.current?.type === "existing-component") {
-              console.log('✓ Existing component detected');
               setShowCells(true);
             } else {
-              console.warn('✗ Unknown drag source');
               setIsDragging(false);
             }
           }}
           onDragMove={handleHover}
           onDragEnd={(event) => {
-            console.log('=== DRAG END ===');
             
             try {
               const { active, over } = event;
               
               if (!over) {
-                console.log('✗ No drop target');
               } else {
                 const { row, col } = over.data.current;
                 
                 // Check if it's a new component from palette or existing component being relocated
                 if (active.data.current?.type === "existing-component") {
                   const { fromRow, fromCol } = active.data.current;
-                  console.log('✓ Relocating component:', fromRow, fromCol, '→', row, col);
                   handleRelocateComponent(fromRow, fromCol, row, col);
                 } else if (activeItem) {
-                  console.log('✓ Dropping new component:', activeItem.label, 'at', row, col);
                   handleDrop(activeItem, row, col);
                 } else {
-                  console.warn('✗ No active item found');
                 }
               }
             } catch (error) {
-              console.error('✗ ERROR in drag end:', error);
               forceResetDragState();
             } finally {
               // Always reset state
-              console.log('Resetting drag state');
               setIsDragging(false);
               setShowCells(false);
               setActiveItem(null);
@@ -523,7 +491,6 @@ export default function Home() {
             }
           }}
           onDragCancel={() => {
-            console.log('=== DRAG CANCELLED ===');
             // Reset all state
             setIsDragging(false);
             setShowCells(false);
@@ -600,7 +567,6 @@ export default function Home() {
   function getCellsForPlacement(row: number, col: number, width: number, height: number, rows: number, cols: number, gridToCheck?: Cell[][]) {
     const cells: { row: number; col: number }[] = [];
     //const checkGrid = gridToCheck || grid;
-    console.log(grid)
     for (let r = row; r < row + height; r++) {
       for (let c = col; c < col + width; c++) {
         

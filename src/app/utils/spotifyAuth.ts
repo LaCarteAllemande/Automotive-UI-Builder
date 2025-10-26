@@ -48,6 +48,7 @@ export function buildAuthUrl({
     state,
     code_challenge_method: "S256",
     code_challenge: codeChallenge,
+    show_dialog: "true", // Force re-authorization dialog
   });
 
   return `${SPOTIFY_AUTH_URL}?${params.toString()}`;

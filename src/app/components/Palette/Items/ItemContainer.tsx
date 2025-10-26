@@ -27,8 +27,7 @@ export const ItemContainer: React.FC<ItemContainerProps> = ({ wrapped, component
       {...listeners}
       {...attributes}
       style={style}
-
-      className=" relative "
+      className="relative cursor-grab active:cursor-grabbing"
     >
       <div className="max-w-44 max-h-40">
       {<WrappedComponent component={component}  />}
