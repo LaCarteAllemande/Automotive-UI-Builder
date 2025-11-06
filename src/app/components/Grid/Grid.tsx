@@ -63,7 +63,8 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, s
         row={r}
         col={c}
         onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : undefined}
-        id={cell.id}/>
+        id={cell.id}
+        showCells={showCells} />
     
       }
       //return null; // if no match

@@ -2,11 +2,13 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { useEffect } from "react";
+import { Cell } from "../models/Cell";
+import { CellState } from "../models/CellState";
 
 interface GridCellProps {
   row: number;
   col: number;
-  cell?: string | null;
+  cell: Cell;
   span?: { width: number; height: number }; // component size for spanning
   onHover?: (row: number, col: number) => void;
   isHighlighted?: boolean;
@@ -55,7 +57,10 @@ export default function GridCell({
           ? "bg-green-600"
           : "bg-gray-800"
       }
-      ${displayCell ? "opacity-100": "opacity-0"}`}
+      ${displayCell ? "opacity-100": "opacity-0"}
+      // ${cell?.state === CellState.Disable ? '' : ''}
+      `}
+      
     >
         <div className="text-white text-sm select-none"></div>
     </div>
