@@ -60,7 +60,7 @@ export default function Home() {
     setInvalidCells([]);
     setShowCells(false);
     setIsDragging(false);
-    
+
     // Force remount DndContext by changing its key
     setDndKey(prev => prev + 1);
   };
@@ -78,23 +78,6 @@ export default function Home() {
       delete (window as any).forceResetDragState;
     };
   }, []);
-
-  // Monitor drag state and auto-reset if stuck
-  // useEffect(() => {
-  //   let timeoutId: NodeJS.Timeout;
-    
-  //   if (isDragging) {
-  //     // If dragging for more than 5 seconds, force reset (reduced from 10)
-  //     timeoutId = setTimeout(() => {
-  //       console.warn('⚠️ Drag operation timed out after 5 seconds, force resetting');
-  //       forceResetDragState();
-  //     }, 5000);
-  //   }
-    
-  //   return () => {
-  //     if (timeoutId) clearTimeout(timeoutId);
-  //   };
-  // }, [isDragging]);
 
   // Monitor for stuck drag state on mouse interactions
   useEffect(() => {
@@ -194,17 +177,19 @@ export default function Home() {
   }, []);
 
   const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
-    if (getCellsForPlacement(row, col, component.width, component.height, 0, 0, [] ).length === 0) {return}
+    if (getCellsForPlacement(row, col, component.width, component.height).length === 0) { return }
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
       if (newGrid[row][col].state === CellState.Occupied) return newGrid;
       newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
+      console.log(row,col, "disabled ")
       for (let r = row; r < row + component.height; r++) {
         for (let c = col; c < col + component.width; c++) {
           // before doing anything else we check if we are not exceed the grid
-          if (r < NB_ROWS && c < NB_COLS){
+          if (r < NB_ROWS && c < NB_COLS) {
             if ((r != row || c != col) && newGrid[r][c]) {
               newGrid[r][c].state = CellState.Disable;
+              console.log(r,c, "disabled ")
             }
           }
 
@@ -222,25 +207,21 @@ export default function Home() {
         setInvalidCells([]);
         return;
       }
-      
       const { row, col } = over.data.current;
-      
-      // console.log(row, col, activeItem.)
-      //if (isSpotAvailable(row, col, activeItem?.width, activeItem?.height))
       // Check if it's a new component from palette or existing component being relocated
-      if (active.data.current?.type === "existing-component") {
+      if (!activeItem) {
         // Handle hovering for existing component relocation
         const fromRow = active.data.current.fromRow;
         const fromCol = active.data.current.fromCol;
-        const component = grid[fromRow]?.[fromCol];
-        
-        if (component && component.state === CellState.Occupied) {
+        const cell = active.data.current.cell
+
+        if (cell.state === CellState.Occupied) {
           // Create a temporary grid with the component removed to check placement
-          const tempGrid = grid.map((gridRow, r) => 
+          const tempGrid = grid.map((gridRow, r) =>
             gridRow.map((cell, c) => {
               // Check if this cell is part of the component being moved
-              if (r >= fromRow && r < fromRow + component.height &&
-                  c >= fromCol && c < fromCol + component.width) {
+              if (r >= fromRow && r < fromRow + cell.height &&
+                c >= fromCol && c < fromCol + cell.width) {
                 return {
                   id: `${r}-${c}`,
                   width: 1,
@@ -251,8 +232,8 @@ export default function Home() {
               return { ...cell };
             })
           );
-          
-          const cells = getCellsForPlacement(row, col, component.width, component.height, NB_ROWS, NB_COLS, tempGrid);
+
+          const cells = getCellsForPlacement(row, col, cell.width, cell.height, tempGrid);
           if (cells.length === 0) {
             setHighlightCells([]);
             setInvalidCells([{ row, col }]);
@@ -263,7 +244,7 @@ export default function Home() {
         }
       } else if (activeItem) {
         // Handle hovering for new component from palette
-        const cells = getCellsForPlacement(row, col, activeItem.width, activeItem.height, NB_ROWS, NB_COLS);
+        const cells = getCellsForPlacement(row, col, activeItem.width, activeItem.height);
         if (cells.length === 0) {
           setHighlightCells([]);
           setInvalidCells([{ row, col }]);
@@ -286,7 +267,7 @@ export default function Home() {
     console.log('Removing component at:', row, col);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
-      
+
       // Get the component at the specified position
       const component = newGrid[row][col];
       console.log('Component to remove:', component);
@@ -294,7 +275,7 @@ export default function Home() {
         console.log('No component found or not occupied');
         return newGrid;
       }
-      
+
       // Reset all cells that were occupied or disabled by this component
       for (let r = row; r < row + component.height; r++) {
         for (let c = col; c < col + component.width; c++) {
@@ -308,29 +289,21 @@ export default function Home() {
           }
         }
       }
-      
+
       console.log('Component removed successfully');
       return newGrid;
     });
   };
 
-  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
+  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number, cell:any) => {
     console.log('Relocating component from:', fromRow, fromCol, 'to:', toRow, toCol);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
-      
-      // Get the component to relocate
-      const component = newGrid[fromRow][fromCol];
-      if (!component || component.state !== CellState.Occupied) {
-        console.log('No component found to relocate');
-        return newGrid;
-      }
-      
-      // FIRST: Remove the component from its current position
+      // Remove the component from its current position
       // This must happen BEFORE checking if the new position is valid
-      for (let r = fromRow; r < fromRow + component.height; r++) {
-        for (let c = fromCol; c < fromCol + component.width; c++) {
-          if (r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
+      for (let r = fromRow; r < fromRow + cell.height; r++) {
+        for (let c = fromCol; c < fromCol + cell.width; c++) {
+          if (r < NB_ROWS && c < NB_COLS) {
             newGrid[r][c] = {
               id: `${r}-${c}`,
               width: 1,
@@ -340,47 +313,24 @@ export default function Home() {
           }
         }
       }
-      
+
       // NOW check if the new position is valid (after removing the component)
       // Pass the modified newGrid so it checks against the cleared state
-      const cells = getCellsForPlacement(toRow, toCol, component.width, component.height, NB_ROWS, NB_COLS, newGrid);
+      const cells = getCellsForPlacement(toRow, toCol, cell.width, cell.height, newGrid);
       if (cells.length === 0) {
-        console.log('Invalid position for relocation, restoring original position');
-        // Restore the component to its original position
-        newGrid[fromRow][fromCol] = { 
-          id: component.id, 
-          width: component.width, 
-          height: component.height, 
-          state: CellState.Occupied 
-        };
-        // Re-disable the cells that were occupied
-        for (let r = fromRow; r < fromRow + component.height; r++) {
-          for (let c = fromCol; c < fromCol + component.width; c++) {
-            if ((r !== fromRow || c !== fromCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
-              newGrid[r][c].state = CellState.Disable;
-            }
-          }
-        }
-        return newGrid;
+        return prevGrid
       }
-      
-      // Place it at the new position
-      newGrid[toRow][toCol] = { 
-        id: component.id, 
-        width: component.width, 
-        height: component.height, 
-        state: CellState.Occupied 
-      };
-      
-      // Disable cells that are now occupied by the relocated component
-      for (let r = toRow; r < toRow + component.height; r++) {
-        for (let c = toCol; c < toCol + component.width; c++) {
+      newGrid[toRow][toCol] = cell
+      // Disable cells that are were occupied by the relocated component
+      for (let r = toRow; r < toRow + cell.height; r++) {
+        for (let c = toCol; c < toCol + cell.width; c++) {
+          console.log(r, c)
           if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
+            console.log(r,c, "disabled ")
             newGrid[r][c].state = CellState.Disable;
           }
         }
       }
-      
       console.log('Component relocated successfully');
       return newGrid;
     });
@@ -389,7 +339,7 @@ export default function Home() {
   return (
     <div className="flex items-center justify-items-center h-screen overflow-hidden">
       {/* Debug panel removed per requirements */}
-      
+
       <ClientOnly
         fallback={
           <main className="h-screen w-full flex flex-col">
@@ -413,9 +363,8 @@ export default function Home() {
             {/* Palette with smooth slide animation */}
             {!isClusterMode && (
               <div
-                className={`absolute top-[720px] w-full bottom-0 border-t border-white flex flex-col flex-grow transition-all duration-500 ease-in-out ${
-                  isPaletteVisible ? "translate-y-0" : "translate-y-full"
-                }`}
+                className={`absolute top-[720px] w-full bottom-0 border-t border-white flex flex-col flex-grow transition-all duration-500 ease-in-out ${isPaletteVisible ? "translate-y-0" : "translate-y-full"
+                  }`}
               >
                 <div className="absolute bottom-full z-100 flex items-center justify-center w-full">
                   {!isClusterMode && (
@@ -451,7 +400,7 @@ export default function Home() {
           onDragStart={(event) => {
             console.log('=== DRAG START ===');
             console.log('Active:', event.active.id);
-            
+
             // Check if drag state is stuck from previous operation
             if (isDragging) {
               console.warn('⚠️ Drag started while already dragging - forcing reset first');
@@ -462,15 +411,15 @@ export default function Home() {
               }, 50);
               return;
             }
-            
+
             // Reset previous state
             setActiveItem(null);
             setHighlightCells([]);
             setInvalidCells([]);
-            
+
             // Set dragging state
             setIsDragging(true);
-            
+
             // Check if it's a new component from palette
             const item = paletteItems.find((i) => i.id === event.active.id);
             if (item) {
@@ -480,6 +429,8 @@ export default function Home() {
             } else if (event.active.data.current?.type === "existing-component") {
               console.log('✓ Existing component detected');
               setShowCells(true);
+              console.log(event.active.data.current)
+              const {cell, fromCol, fromRow} = event.active.data.current
             } else {
               console.warn('✗ Unknown drag source');
               setIsDragging(false);
@@ -488,20 +439,21 @@ export default function Home() {
           onDragMove={handleHover}
           onDragEnd={(event) => {
             console.log('=== DRAG END ===');
-            
+            console.log(grid)
             try {
               const { active, over } = event;
-              
+
               if (!over) {
                 console.log('✗ No drop target');
               } else {
                 const { row, col } = over.data.current;
-                
+
                 // Check if it's a new component from palette or existing component being relocated
-                if (active.data.current?.type === "existing-component") {
-                  const { fromRow, fromCol } = active.data.current;
-                  console.log('✓ Relocating component:', fromRow, fromCol, '→', row, col);
-                  handleRelocateComponent(fromRow, fromCol, row, col);
+                if (!activeItem) {
+
+                  const {fromRow, fromCol, cell} = active.data.current;
+                  console.log('✓ Relocating component:', active.data.current.fromRow, active.data.current.fromCol, '→', row, col);
+                  handleRelocateComponent(fromRow, fromCol, row, col, cell);
                 } else if (activeItem) {
                   console.log('✓ Dropping new component:', activeItem.label, 'at', row, col);
                   handleDrop(activeItem, row, col);
@@ -588,24 +540,15 @@ export default function Home() {
     </div>
   );
 
-  function isSpotAvailable(row: number, col: number, width: number, height: number) {
-    for (let r = row; r < row + height; r++) {
-      for (let c = col; c < col + width; c++) {
-        if (r >= NB_ROWS || c >= NB_COLS) return false;
-        if (grid[r][c]?.state === CellState.Occupied) return false;
-      }
-    }
-
-  }
-  function getCellsForPlacement(row: number, col: number, width: number, height: number, rows: number, cols: number, gridToCheck?: Cell[][]) {
+  function getCellsForPlacement(row: number, col: number, width: number, height: number, gridToCheck?: Cell[][]) {
     const cells: { row: number; col: number }[] = [];
-    //const checkGrid = gridToCheck || grid;
-    console.log(grid)
+    const checkGrid = gridToCheck || grid;
+    if (gridToCheck)
+      console.log(checkGrid)
     for (let r = row; r < row + height; r++) {
       for (let c = col; c < col + width; c++) {
-        
         if (r >= NB_ROWS || c >= NB_COLS) return [];
-        if (grid[r][c]?.state === CellState.Occupied || grid[r][c]?.state === CellState.Disable) return [];
+        if (checkGrid[r][c]?.state === CellState.Occupied || checkGrid[r][c]?.state === CellState.Disable) return [];
         cells.push({ row: r, col: c });
       }
     }
