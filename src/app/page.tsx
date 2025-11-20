@@ -141,7 +141,7 @@ export default function Home() {
   useEffect(() => {
     const checkScreenSize = () => {
       const { innerWidth, innerHeight } = window;
-      setClusterMode(innerWidth === 1920 && innerHeight === 720);
+      setClusterMode(innerHeight <= 720);
     };
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
