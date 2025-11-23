@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { useDraggable } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 import { SpotifyItem } from "./Items/SpotifyItem";
 import { MeteorologicalItem } from "./Items/MeteorologicalItem";
 import { NavigationItem } from "./Items/NavigationItem";
@@ -42,10 +40,8 @@ interface PaletteProps {
 
 export default function Palette({ components }: PaletteProps) {
   const carouselRef = useRef<HTMLDivElement | null>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [selectedComponent, setSelectedComponent] = useState<string | null>(null);
 
   // Check scroll position and update navigation state
   const updateScrollState = () => {
@@ -95,18 +91,6 @@ export default function Palette({ components }: PaletteProps) {
     });
   };
 
-  // compute a size class based on width & height ratio
-  const getSizeStyle = (width: number, height: number) => {
-    const baseSize = 80; // base pixel unit for 1x1 items
-    return {
-      width: `${baseSize * width}px`,
-      height: `${baseSize * height}px`,
-    };
-  };
-
-  const handleComponentClick = (componentId: string) => {
-    setSelectedComponent(selectedComponent === componentId ? null : componentId);
-  };
 
   return (
     <div className="relative w-full h-full flex justify-center items-center bg-gray-900/50 backdrop-blur-sm border-t border-gray-700">

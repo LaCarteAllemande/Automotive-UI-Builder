@@ -38,6 +38,7 @@ export function buildAuthUrl({
   const scope = [
     "user-read-playback-state",
     "user-read-currently-playing",
+    "user-modify-playback-state",
   ].join(" ");
 
   const params = new URLSearchParams({

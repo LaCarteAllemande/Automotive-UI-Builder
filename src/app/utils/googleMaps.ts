@@ -19,6 +19,26 @@ export interface NavigationData {
   isNavigating: boolean;
 }
 
+// Google Maps API response types
+interface GoogleMapsRoute {
+  legs: Array<{
+    start_location: Location;
+    end_location: Location;
+    steps: Array<{
+      html_instructions: string;
+      distance: { text: string; value: number };
+      duration: { text: string; value: number };
+    }>;
+    distance: { text: string; value: number };
+    duration: { text: string; value: number };
+  }>;
+}
+
+interface GoogleMapsDirectionsResponse {
+  routes: GoogleMapsRoute[];
+  status: string;
+}
+
 export function getEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required env var: ${name}`);
@@ -56,10 +76,7 @@ export async function getCurrentLocation(): Promise<Location> {
 export async function getDirections(
   origin: Location,
   destination: Location
-): Promise<{
-  routes: any[];
-  status: string;
-}> {
+): Promise<GoogleMapsDirectionsResponse> {
   const apiKey = getEnv("GOOGLE_MAPS_API_KEY");
   const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}&key=${apiKey}`;
 
@@ -86,7 +103,7 @@ export async function reverseGeocode(location: Location): Promise<string> {
 }
 
 // Parse Google Maps directions response
-export function parseDirectionsResponse(data: any): NavigationData | null {
+export function parseDirectionsResponse(data: GoogleMapsDirectionsResponse): NavigationData | null {
   // Check if the response has routes and is successful
   if (!data.routes || !data.routes.length || data.routes.length === 0) {
     return null;

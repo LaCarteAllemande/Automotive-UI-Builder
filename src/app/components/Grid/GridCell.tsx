@@ -17,7 +17,6 @@ interface GridCellProps {
 export default function GridCell({
   row,
   col,
-  cell,
   span,
   onHover,
   isHighlighted,

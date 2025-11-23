@@ -118,7 +118,7 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       } else {
         setError(data.error || "Failed to find destination");
       }
-    } catch (err) {
+    } catch {
       setError("Failed to search destination");
     } finally {
       setIsSearching(false);
@@ -206,7 +206,7 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
           <div className="text-center">
             <div className="text-lg font-bold text-blue-300">📍</div>
             <div className="text-sm text-blue-200 mb-2">{address.street}</div>
-            <div className="text-xs text-blue-300">Click "Set Destination" to start navigation</div>
+            <div className="text-xs text-blue-300">Click &quot;Set Destination&quot; to start navigation</div>
           </div>
         ) : (
           <>

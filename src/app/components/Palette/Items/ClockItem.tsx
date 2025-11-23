@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { ItemInterface } from "./ItemInterface";
 
-export const ClockItem: React.FC<ItemInterface> = ({ component }) => {
+export const ClockItem: React.FC<ItemInterface> = () => {
   const [time, setTime] = useState(new Date());
 
   useEffect(() => {

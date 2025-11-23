@@ -28,11 +28,12 @@ export async function GET(request: Request) {
   try {
     const tokens = await exchangeCodeForTokens(code, verifier);
     const expiresAt = Date.now() + tokens.expires_in * 1000 - 60_000; // 1 min leeway
+    const isProduction = process.env.NODE_ENV === "production";
 
     cookieStore.set("spotify_access_token", tokens.access_token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: true,
+      secure: isProduction,
       path: "/",
       maxAge: tokens.expires_in,
     });
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
       cookieStore.set("spotify_refresh_token", tokens.refresh_token, {
         httpOnly: true,
         sameSite: "lax",
-        secure: true,
+        secure: isProduction,
         path: "/",
         maxAge: 60 * 60 * 24 * 30,
       });
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
     cookieStore.set("spotify_access_expires", String(expiresAt), {
       httpOnly: true,
       sameSite: "lax",
-      secure: true,
+      secure: isProduction,
       path: "/",
       maxAge: tokens.expires_in,
     });
