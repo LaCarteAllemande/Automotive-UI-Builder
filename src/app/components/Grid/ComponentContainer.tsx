@@ -30,7 +30,6 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: `draggable-${id}-${row}-${col}`,
     data: {
-      type: "existing-component",
       fromRow: row,
       fromCol: col,
       cell : cell
