@@ -6,6 +6,7 @@ import Palette from "./components/Palette/Palette";
 import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
 import ClientOnly from "./components/ClientOnly";
+import { ComponentData } from "./components/models/ComponentData";
 
 const NB_ROWS = 3;
 const NB_COLS = 7;
@@ -31,7 +32,7 @@ export default function Home() {
     )
   );
 
-  const [activeItem, setActiveItem] = useState<{ id: string; width: number; height: number } | null>(null);
+  const [activeItem, setActiveItem] = useState<ComponentData | null>(null);
   const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
   const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
   const [isClusterMode, setClusterMode] = useState(false);
@@ -126,22 +127,22 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const paletteItems = [
-    { id: "comp1", label: "Basic Widget", width: 1, height: 1 },
-    { id: "meteorological", label: "Weather", width: 1, height: 2 },
-    { id: "comp3", label: "Navigation", width: 2, height: 2 },
-    { id: "spotify", label: "Music Player", width: 2, height: 2 },
-    { id: "comp4", label: "Clock", width: 1, height: 1 },
-    { id: "comp5", label: "Speedometer", width: 2, height: 1 },
-    { id: "comp6", label: "Fuel Gauge", width: 3, height: 3 },
-    { id: "comp7", label: "Temperature", width: 1, height: 1 },
+  const paletteItems: ComponentData[] = [
+    { id: "comp1", label: "Basic Widget", maxW: 1, maxH: 1 },
+    { id: "meteorological", label: "Weather", maxW: 1, maxH: 2 },
+    { id: "comp3", label: "Navigation", maxW: 2, maxH: 2 },
+    { id: "spotify", label: "Music Player", maxW: 2, maxH: 2 },
+    { id: "comp4", label: "Clock", maxW: 1, maxH: 1 },
+    { id: "comp5", label: "Speedometer", maxW: 2, maxH: 1 },
+    { id: "comp6", label: "Fuel Gauge", maxW: 3, maxH: 3 },
+    { id: "comp7", label: "Temperature", maxW: 1, maxH: 1 },
   ];
 
   // Detect screen size
   useEffect(() => {
     const checkScreenSize = () => {
       const { innerWidth, innerHeight } = window;
-      setClusterMode(innerWidth === 1920 && innerHeight === 720);
+      setClusterMode(innerHeight <= 720);
     };
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
@@ -176,8 +177,9 @@ export default function Home() {
     };
   }, []);
 
-  const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
-    if (getCellsForPlacement(row, col, component.width, component.height).length === 0) { return }
+  const handleDrop = (component: ComponentData, row: number, col: number) => {
+    // if (!getCellsForPlacement(row, col, component.width, component.height)) { return }
+    console.log("DROP", component.id, component.width, component.height, activeItem)
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
       if (newGrid[row][col].state === CellState.Occupied) return newGrid;
@@ -232,25 +234,34 @@ export default function Home() {
               return { ...cell };
             })
           );
-
-          const cells = getCellsForPlacement(row, col, cell.width, cell.height, tempGrid);
-          if (cells.length === 0) {
+            
+          const paletteItem = paletteItems.find((i) => i.id === cell.id)
+          
+          const placement = getCellsForPlacement(row, col,paletteItem.maxW, paletteItem.maxH, tempGrid);
+          if (!placement) {
             setHighlightCells([]);
             setInvalidCells([{ row, col }]);
           } else {
-            setHighlightCells(cells);
+            console.log("placement Item", placement)
+            setShowCells(true)
+            setHighlightCells(placement.cells);
             setInvalidCells([]);
           }
         }
       } else if (activeItem) {
         // Handle hovering for new component from palette
-        const cells = getCellsForPlacement(row, col, activeItem.width, activeItem.height);
-        if (cells.length === 0) {
+        const placement = getCellsForPlacement(row, col, activeItem.maxW, activeItem.maxH);
+        if (!placement) {
           setHighlightCells([]);
           setInvalidCells([{ row, col }]);
         } else {
-          setHighlightCells(cells);
+          setHighlightCells(placement.cells);
           setInvalidCells([]);
+          
+          const updatedActiveItem = activeItem
+          updatedActiveItem.width = placement.width
+          updatedActiveItem.height = placement.height
+          setActiveItem(updatedActiveItem)
         }
       } else {
         setHighlightCells([]);
@@ -316,12 +327,17 @@ export default function Home() {
 
       // NOW check if the new position is valid (after removing the component)
       // Pass the modified newGrid so it checks against the cleared state
-      const cells = getCellsForPlacement(toRow, toCol, cell.width, cell.height, newGrid);
-      if (cells.length === 0) {
+      const paletteItem = paletteItems.find((i) => i.id === cell.id)
+      const placement = getCellsForPlacement(toRow, toCol, paletteItem.maxW, paletteItem.maxH, newGrid);
+      console.log("placement Item 2", placement)
+      if (!placement) {
         return prevGrid
       }
+      cell.width = placement.width
+      cell.height = placement.height
       newGrid[toRow][toCol] = cell
-      // Disable cells that are were occupied by the relocated component
+      console.log(cell)
+      // Disable cells that are occupied by the relocated component
       for (let r = toRow; r < toRow + cell.height; r++) {
         for (let c = toCol; c < toCol + cell.width; c++) {
           console.log(r, c)
@@ -331,6 +347,7 @@ export default function Home() {
           }
         }
       }
+      console.log('grid ate rrelaocation', newGrid)
       console.log('Component relocated successfully');
       return newGrid;
     });
@@ -426,11 +443,6 @@ export default function Home() {
               console.log('✓ Palette item detected:', item.label);
               setActiveItem(item);
               setShowCells(true);
-            } else if (event.active.data.current?.type === "existing-component") {
-              console.log('✓ Existing component detected');
-              setShowCells(true);
-              console.log(event.active.data.current)
-              const {cell, fromCol, fromRow} = event.active.data.current
             } else {
               console.warn('✗ Unknown drag source');
               setIsDragging(false);
@@ -540,18 +552,58 @@ export default function Home() {
     </div>
   );
 
-  function getCellsForPlacement(row: number, col: number, width: number, height: number, gridToCheck?: Cell[][]) {
-    const cells: { row: number; col: number }[] = [];
+  function getCellsForPlacement(
+    row: number,
+    col: number,
+    reqWidth: number,
+    reqHeight: number,
+    gridToCheck?: Cell[][]
+  ) {
     const checkGrid = gridToCheck || grid;
-    if (gridToCheck)
-      console.log(checkGrid)
-    for (let r = row; r < row + height; r++) {
-      for (let c = col; c < col + width; c++) {
-        if (r >= NB_ROWS || c >= NB_COLS) return [];
-        if (checkGrid[r][c]?.state === CellState.Occupied || checkGrid[r][c]?.state === CellState.Disable) return [];
-        cells.push({ row: r, col: c });
+  
+    // Try all dimension combinations from largest → smallest
+    let possibleSizes: { w: number; h: number }[] = [];
+  
+    for (let h = reqHeight; h >= 1; h--) {
+      for (let w = reqWidth; w >= 1; w--) {
+        possibleSizes.push({ w, h });
       }
     }
-    return cells;
+    possibleSizes = possibleSizes.flatMap(({ w, h }) =>
+  w === h ? [{ w, h }] : [{ w, h }, { w: h, h: w }]
+);  
+    console.log(possibleSizes)
+    // Try to fit the largest valid rectangle first
+    for (const size of possibleSizes) {
+      const { w, h } = size;
+      let valid = true;
+      const cells: { row: number; col: number }[] = [];
+  
+      for (let r = row; r < row + h; r++) {
+        for (let c = col; c < col + w; c++) {
+          if(row + h > NB_ROWS || col + w > NB_COLS){  valid = false; break; }
+          const cell = checkGrid[r][c];
+          if (!cell) { valid = false; break; }
+  
+          if (cell.state === CellState.Disable || cell.state === CellState.Occupied) {
+            valid = false;
+            break;
+          }
+          cells.push({ row: r, col: c });
+        }
+        if (!valid) break;
+      }
+  
+      if (valid) {
+        // Return the largest rectangle that actually fits
+        return {
+          width: w,
+          height: h,
+          cells
+        };
+      }
+    }
+  
+    return null; // no placement possible
   }
-}
+}  
