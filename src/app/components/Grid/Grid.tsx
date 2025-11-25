@@ -7,6 +7,7 @@ import { Spotify } from "./Spotify"
 import {MeteorologicalComponent } from './Meteo'
 import { Navigation } from './Navigation'
 import { Clock } from './Clock'
+import { AnalogClock } from './AnalogClock'
 import { ComponentContainer } from "./ComponentContainer";
 import { ComponentInterface } from "./ComponentInterface";
 interface CellHighlight {
@@ -28,7 +29,8 @@ const cellComponents: Record<string, React.FC<ComponentInterface>> = {
   "spotify": Spotify,
   "meteorological": MeteorologicalComponent,
   "comp3": Navigation, // Navigation component
-  "comp4": Clock, // Clock component
+  "clock1": Clock, // Clock component
+  "analogClock": AnalogClock
 };
 
 export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent }: GridProps) {

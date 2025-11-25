@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { ItemInterface } from "./ItemInterface";
 
-export const ClockItem: React.FC<ItemInterface> = ({ component }) => {
+export const ClockItem: React.FC<ItemInterface> = ({ }) => {
   const [time, setTime] = useState(new Date());
 
   useEffect(() => {
@@ -21,18 +21,43 @@ export const ClockItem: React.FC<ItemInterface> = ({ component }) => {
     });
   };
 
+  const isSmall = true;
+  const padding = isSmall ? "p-3" : "p-6";
+  const tracking = isSmall ? "tracking-[0.15em]" : "tracking-[0.25em]";
   return (
-    <div className="w-full h-full bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg p-3 flex flex-col justify-center items-center text-white border border-gray-600">
-      {/* Clock icon */}
-      <div className="text-2xl mb-1">🕐</div>
-      
-      {/* Time Display */}
-      <div className="text-sm font-mono font-bold text-white">
+<div
+      className={`
+        w-full h-full rounded-xl 
+        flex flex-col items-center justify-center 
+        bg-black text-white border border-white/10
+        p-6
+      `}
+    >
+      {/* Time */}
+      <div
+        className={`
+          font-[Digital-7]
+          text-2xl
+          ${tracking}
+        `}
+      >
         {formatTime(time)}
       </div>
-      
-      {/* Label */}
-      <div className="text-xs text-gray-400 mt-1">Clock</div>
+
+      {/* Date */}
+      <div
+        className={`
+          mt-1 text-white/50 font-[Digital-7] tracking-widest
+          text-xs
+        `}
+      >
+        {time.toLocaleDateString("en-IT", {
+          weekday: "long",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        })}
+      </div>
     </div>
   );
 };

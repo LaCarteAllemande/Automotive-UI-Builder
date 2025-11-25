@@ -132,10 +132,11 @@ export default function Home() {
     { id: "meteorological", label: "Weather", maxW: 1, maxH: 2 },
     { id: "comp3", label: "Navigation", maxW: 2, maxH: 2 },
     { id: "spotify", label: "Music Player", maxW: 2, maxH: 2 },
-    { id: "comp4", label: "Clock", maxW: 1, maxH: 1 },
+    { id: "clock1", label: "Numerical Clock", maxW: 2, maxH: 1 },
     { id: "comp5", label: "Speedometer", maxW: 2, maxH: 1 },
     { id: "comp6", label: "Fuel Gauge", maxW: 3, maxH: 3 },
     { id: "comp7", label: "Temperature", maxW: 1, maxH: 1 },
+    { id: "analogClock", label: "Analog Clock", maxW: 2, maxH: 2 },
   ];
 
   // Detect screen size

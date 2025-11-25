@@ -35,7 +35,6 @@ export const ItemContainer: React.FC<ItemContainerProps> = ({ wrapped, component
       
       <div className=" w-full flex justify-center items-center flex-col mt-2">
         <div className="text-white text-xs font-medium">{component.label}</div>
-        <div className="text-gray-400 text-xs">{component.width}×{component.height}</div>
       </div>
     </div>
 
