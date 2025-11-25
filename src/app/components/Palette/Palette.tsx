@@ -7,6 +7,7 @@ import { SpotifyItem } from "./Items/SpotifyItem";
 import { MeteorologicalItem } from "./Items/MeteorologicalItem";
 import { NavigationItem } from "./Items/NavigationItem";
 import { ClockItem } from "./Items/ClockItem";
+import { AnalogClockItem } from "./Items/AnalogClockItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 
@@ -28,12 +29,13 @@ export function ComponentItem({
 }
 
 
-
+// TODO : put all these maps in a json
 const componentMap: Record<string, React.FC<{ component: ComponentData }>> = {
   spotify: SpotifyItem,
   meteorological: MeteorologicalItem,
   comp3: NavigationItem,
-  comp4: ClockItem,
+  clock1: ClockItem,
+  analogClock : AnalogClockItem
 };
 
 interface PaletteProps {
