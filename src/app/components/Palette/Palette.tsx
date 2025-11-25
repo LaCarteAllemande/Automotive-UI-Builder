@@ -8,6 +8,7 @@ import { MeteorologicalItem } from "./Items/MeteorologicalItem";
 import { NavigationItem } from "./Items/NavigationItem";
 import { ClockItem } from "./Items/ClockItem";
 import { AnalogClockItem } from "./Items/AnalogClockItem";
+import { SpeedometerItem } from "./Items/SpeedometerItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 
@@ -35,7 +36,8 @@ const componentMap: Record<string, React.FC<{ component: ComponentData }>> = {
   meteorological: MeteorologicalItem,
   comp3: NavigationItem,
   clock1: ClockItem,
-  analogClock : AnalogClockItem
+  analogClock : AnalogClockItem,
+  speed: SpeedometerItem
 };
 
 interface PaletteProps {

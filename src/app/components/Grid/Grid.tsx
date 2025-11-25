@@ -10,6 +10,7 @@ import { Clock } from './Clock'
 import { AnalogClock } from './AnalogClock'
 import { ComponentContainer } from "./ComponentContainer";
 import { ComponentInterface } from "./ComponentInterface";
+import { Speedometer } from "./Speedometer";
 interface CellHighlight {
   row: number;
   col: number;
@@ -30,7 +31,8 @@ const cellComponents: Record<string, React.FC<ComponentInterface>> = {
   "meteorological": MeteorologicalComponent,
   "comp3": Navigation, // Navigation component
   "clock1": Clock, // Clock component
-  "analogClock": AnalogClock
+  "analogClock": AnalogClock,
+  "speed" : Speedometer
 };
 
 export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent }: GridProps) {
