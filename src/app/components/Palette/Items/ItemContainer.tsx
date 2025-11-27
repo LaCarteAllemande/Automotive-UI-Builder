@@ -29,8 +29,8 @@ export const ItemContainer: React.FC<ItemContainerProps> = ({ wrapped, component
 
       className=" relative "
     >
-      <div className="max-w-44 max-h-40">
-      {<WrappedComponent component={component}  />}
+      <div className="max-w-44 max-h-40 ">
+      {<WrappedComponent component={component} />}
       </div>
       
       <div className=" w-full flex justify-center items-center flex-col mt-2">

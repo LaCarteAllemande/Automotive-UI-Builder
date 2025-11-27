@@ -11,6 +11,8 @@ import { AnalogClockItem } from "./Items/AnalogClockItem";
 import { SpeedometerItem } from "./Items/SpeedometerItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
+import { FuelGaugeItem } from "./Items/FuelGaugeItem";
+import { TemperatureItem } from "./Items/TemperatureItem";
 
 export function ComponentItem({
   component
@@ -37,7 +39,9 @@ const componentMap: Record<string, React.FC<{ component: ComponentData }>> = {
   comp3: NavigationItem,
   clock1: ClockItem,
   analogClock : AnalogClockItem,
-  speed: SpeedometerItem
+  speed: SpeedometerItem,
+  fuel: FuelGaugeItem,
+  temp : TemperatureItem
 };
 
 interface PaletteProps {

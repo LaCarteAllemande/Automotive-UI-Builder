@@ -35,10 +35,6 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
         bg-black text-white border border-white/10
         ${padding}
       `}
-      style={{
-        gridColumnEnd: span ? `span ${span.width}` : undefined,
-        gridRowEnd: span ? `span ${span.height}` : undefined,
-      }}
     >
       {/* Time */}
       <div

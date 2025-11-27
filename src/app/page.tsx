@@ -134,8 +134,8 @@ export default function Home() {
     { id: "spotify", label: "Music Player", maxW: 2, maxH: 2 },
     { id: "clock1", label: "Numerical Clock", maxW: 2, maxH: 1 },
     { id: "speed", label: "Speedometer", maxW: 2, maxH: 2 },
-    { id: "comp6", label: "Fuel Gauge", maxW: 3, maxH: 3 },
-    { id: "comp7", label: "Temperature", maxW: 1, maxH: 1 },
+    { id: "fuel", label: "Fuel Gauge", maxW: 2, maxH: 1 },
+    { id: "temp", label: "Temperature", maxW: 1, maxH: 2 },
     { id: "analogClock", label: "Analog Clock", maxW: 2, maxH: 2 },
   ];
 

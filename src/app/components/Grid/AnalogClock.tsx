@@ -27,10 +27,6 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
   return (
     <div
       className="flex items-center justify-center w-full h-full text-white rounded-xl "
-      style={{
-        gridColumnEnd: span ? `span ${span.width}` : undefined,
-        gridRowEnd: span ? `span ${span.height}` : undefined,
-      }}
     >
       <div
         className={`relative ${sizeClass} rounded-full flex items-center justify-center`}
