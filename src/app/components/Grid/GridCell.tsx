@@ -54,7 +54,7 @@ export default function GridCell({
         isInvalid
           ? "bg-red-600"
           : isHighlighted
-          ? "bg-green-600"
+          ? "bg-emerald-500"
           : "bg-gray-800"
       }
       ${displayCell ? "opacity-100": "opacity-0"}
