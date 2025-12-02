@@ -1,18 +1,9 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { useDraggable } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
-import { SpotifyItem } from "./Items/SpotifyItem";
-import { MeteorologicalItem } from "./Items/MeteorologicalItem";
-import { NavigationItem } from "./Items/NavigationItem";
-import { ClockItem } from "./Items/ClockItem";
-import { AnalogClockItem } from "./Items/AnalogClockItem";
-import { SpeedometerItem } from "./Items/SpeedometerItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
-import { FuelGaugeItem } from "./Items/FuelGaugeItem";
-import { TemperatureItem } from "./Items/TemperatureItem";
+import {getPaletteItem} from "../../utils/ItemRegistery"
 
 export function ComponentItem({
   component
@@ -33,16 +24,7 @@ export function ComponentItem({
 
 
 // TODO : put all these maps in a json
-const componentMap: Record<string, React.FC<{ component: ComponentData }>> = {
-  spotify: SpotifyItem,
-  meteorological: MeteorologicalItem,
-  comp3: NavigationItem,
-  clock1: ClockItem,
-  analogClock : AnalogClockItem,
-  speed: SpeedometerItem,
-  fuel: FuelGaugeItem,
-  temp : TemperatureItem
-};
+
 
 interface PaletteProps {
   components: ComponentData[];
@@ -73,6 +55,7 @@ export default function Palette({ components }: PaletteProps) {
       container.addEventListener("scroll", updateScrollState);
       return () => container.removeEventListener("scroll", updateScrollState);
     }
+    console.log("state changed ?")
   }, [components]);
 
   // Keyboard navigation
@@ -103,18 +86,6 @@ export default function Palette({ components }: PaletteProps) {
     });
   };
 
-  // compute a size class based on width & height ratio
-  const getSizeStyle = (width: number, height: number) => {
-    const baseSize = 80; // base pixel unit for 1x1 items
-    return {
-      width: `${baseSize * width}px`,
-      height: `${baseSize * height}px`,
-    };
-  };
-
-  const handleComponentClick = (componentId: string) => {
-    setSelectedComponent(selectedComponent === componentId ? null : componentId);
-  };
 
   return (
     <div className="relative w-full h-full flex justify-center items-center bg-gray-900/50 backdrop-blur-sm border-t border-gray-700">
@@ -174,45 +145,14 @@ export default function Palette({ components }: PaletteProps) {
         }}
       >
         {components.map((comp, index) => {
-          let Comp = componentMap[comp.id];
+          
+          let Comp = getPaletteItem(comp.id);
+          if (comp.inUse){
+            return}
           if (!Comp) Comp = ComponentItem;
 
           return (
             <ItemContainer key={index.toString()} component={comp} wrapped={Comp} />
-            // <div
-            //   key={comp.id}
-            //   className={`flex-shrink-0 snap-center flex flex-col items-center justify-center transition-all duration-200 ${
-            //     isSelected ? "scale-105" : "hover:scale-102"
-            //   }`}
-            //   style={sizeStyle}
-            // >
-            //   <div
-            //     className={`relative cursor-pointer transition-all duration-200 ${
-            //       isSelected ? "ring-2 ring-blue-400 ring-offset-2 ring-offset-gray-900" : ""
-            //     }`}
-            //     onClick={() => handleComponentClick(comp.id)}
-            //   >
-            //     <Comp
-            //       id={comp.id}
-            //       label={comp.label}
-            //       x={comp.width}
-            //       y={comp.height}
-            //     />
-            //     {/* {isSelected && (
-            //       <div className="absolute -top-2 -right-2 w-4 h-4 bg-blue-400 rounded-full flex items-center justify-center">
-            //         <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
-            //           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-            //         </svg>
-            //       </div>
-            //     )} */}
-            //   </div>
-              
-            //   <div className="mt-2 text-center">
-            //   {/* Component info */}
-            //     <div className="text-white text-xs font-medium">{comp.label}</div>
-            //     <div className="text-gray-400 text-xs">{comp.width}×{comp.height}</div>
-            //   </div>
-            // </div>
           );
         })}
       </div>

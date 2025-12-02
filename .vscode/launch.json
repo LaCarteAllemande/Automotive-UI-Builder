@@ -1,0 +1,6 @@
+{
+    "type": "node",
+    "name": "Attach to Next.js",
+    "request": "attach",
+    "port": 9229
+  }

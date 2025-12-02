@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { ComponentInterface } from "./ComponentInterface";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) => {
   const [temp, setTemp] = useState<number | null>(null);

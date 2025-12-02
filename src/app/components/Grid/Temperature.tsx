@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ComponentInterface } from "./ComponentInterface";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 interface TemperatureGaugeProps extends ComponentInterface {
     minTemp?: number;

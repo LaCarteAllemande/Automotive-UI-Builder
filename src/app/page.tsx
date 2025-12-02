@@ -40,6 +40,7 @@ export default function Home() {
   const [showCells, setShowCells] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dndKey, setDndKey] = useState(0);
+  const [paletteItems, setPaletteItems] = useState([]);
 
 
 
@@ -127,17 +128,7 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const paletteItems: ComponentData[] = [
-    { id: "comp1", label: "Basic Widget", maxW: 1, maxH: 1 },
-    { id: "meteorological", label: "Weather", maxW: 1, maxH: 2 },
-    { id: "comp3", label: "Navigation", maxW: 2, maxH: 2 },
-    { id: "spotify", label: "Music Player", maxW: 2, maxH: 2 },
-    { id: "clock1", label: "Numerical Clock", maxW: 2, maxH: 1 },
-    { id: "speed", label: "Speedometer", maxW: 2, maxH: 2 },
-    { id: "fuel", label: "Fuel Gauge", maxW: 2, maxH: 1 },
-    { id: "temp", label: "Temperature", maxW: 1, maxH: 2 },
-    { id: "analogClock", label: "Analog Clock", maxW: 2, maxH: 2 },
-  ];
+
 
   // Detect screen size
   useEffect(() => {
@@ -148,6 +139,18 @@ export default function Home() {
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
     return () => window.removeEventListener("resize", checkScreenSize);
+  }, []);
+
+  useEffect(() => {
+    fetch("/items.json")
+      .then((res) => res.json())
+      .then((data) => {
+        const items = data.map(item => ({
+          ...item,
+          inUse: false,   // add default value
+        }));
+        setPaletteItems(items);
+      });
   }, []);
 
   // Cleanup effect to reset drag state
@@ -178,8 +181,8 @@ export default function Home() {
     };
   }, []);
 
+  // DROP
   const handleDrop = (component: ComponentData, row: number, col: number) => {
-    // if (!getCellsForPlacement(row, col, component.width, component.height)) { return }
     console.log("DROP", component.id, component.width, component.height, activeItem)
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
@@ -198,10 +201,13 @@ export default function Home() {
 
         }
       }
+      component.inUse = true
       return newGrid;
     });
+    
   };
 
+  // HOVER
   const handleHover = (event: DragMoveEvent) => {
     try {
       const { active, over } = event;
@@ -275,22 +281,24 @@ export default function Home() {
     }
   };
 
+
+  //REMOVE 
   const handleRemoveComponent = (row: number, col: number) => {
     console.log('Removing component at:', row, col);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
 
       // Get the component at the specified position
-      const component = newGrid[row][col];
-      console.log('Component to remove:', component);
-      if (!component || component.state !== CellState.Occupied) {
+      const cell = newGrid[row][col];
+      console.log('Component to remove:', cell);
+      if (!cell || cell.state !== CellState.Occupied) {
         console.log('No component found or not occupied');
         return newGrid;
       }
 
       // Reset all cells that were occupied or disabled by this component
-      for (let r = row; r < row + component.height; r++) {
-        for (let c = col; c < col + component.width; c++) {
+      for (let r = row; r < row + cell.height; r++) {
+        for (let c = col; c < col + cell.width; c++) {
           if (r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
             newGrid[r][c] = {
               id: `${r}-${c}`,
@@ -303,6 +311,9 @@ export default function Home() {
       }
 
       console.log('Component removed successfully');
+      
+      const item = paletteItems.find((i) => i.id === cell.id)
+      item.inUse = false
       return newGrid;
     });
   };
