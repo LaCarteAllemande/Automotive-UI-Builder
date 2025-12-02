@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ComponentInterface } from "./ComponentInterface";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
   return (

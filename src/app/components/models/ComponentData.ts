@@ -4,5 +4,6 @@ export interface ComponentData {
     width?: number;
     height?: number;
     maxW:number;
-    maxH: number
+    maxH: number;
+    inUse: boolean
   }
