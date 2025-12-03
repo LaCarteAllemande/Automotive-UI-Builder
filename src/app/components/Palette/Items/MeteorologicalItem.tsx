@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ItemInterface } from "./ItemInterface";
+import { ItemInterface } from "../../models/ItemInterface";
 
 export const MeteorologicalItem: React.FC<ItemInterface> = () => (
   <div className="h-35 w-25 bg-gradient-to-b from-black/20 via-slate-900/20 to-slate-950/20  text-white rounded-lg flex flex-col justify-center items-center cursor-grab active:cursor-grabbing shadow-md select-none"

@@ -14,24 +14,24 @@ export const Spotify: React.FC<ComponentInterface> = ({  }) => {
   const [data, setData] = useState<CurrentlyPlaying | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let mounted = true;
-    const fetchNow = async () => {
-      try {
-        const res = await fetch("/api/spotify/currently-playing", { cache: "no-store" });
-        if (!res.ok) throw new Error("Failed to fetch");
-        const json = await res.json();
-        if (mounted) setData(json);
-      } catch (e) {
-        // ignore for now
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    fetchNow();
-    const id = setInterval(fetchNow, 10_000);
-    return () => { mounted = false; clearInterval(id); };
-  }, []);
+  // useEffect(() => {
+  //   let mounted = true;
+  //   const fetchNow = async () => {
+  //     try {
+  //       const res = await fetch("/api/spotify/currently-playing", { cache: "no-store" });
+  //       if (!res.ok) throw new Error("Failed to fetch");
+  //       const json = await res.json();
+  //       if (mounted) setData(json);
+  //     } catch (e) {
+  //       // ignore for now
+  //     } finally {
+  //       if (mounted) setLoading(false);
+  //     }
+  //   };
+  //   fetchNow();
+  //   const id = setInterval(fetchNow, 10_000);
+  //   return () => { mounted = false; clearInterval(id); };
+  // }, []);
 
   return (
     <div

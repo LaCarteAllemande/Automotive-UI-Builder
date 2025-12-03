@@ -1,6 +1,6 @@
 import React from "react";
 import { SiSpotify } from "react-icons/si";
-import { ItemInterface } from "./ItemInterface";
+import { ItemInterface } from "../../models/ItemInterface";
 
 export const SpotifyItem: React.FC<ItemInterface> = ({
 }) => (

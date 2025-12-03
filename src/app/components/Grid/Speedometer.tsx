@@ -32,7 +32,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }
 
   return (
     <div
-      className="flex items-center justify-center w-full h-full "
+      className="flex items-center  justify-center w-full h-full "
     >
       <div className="relative rounded-full mb-24" style={{ width: sizePx, height: radius + 20 }}>
         {/* Tick marks */}

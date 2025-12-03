@@ -1,5 +1,7 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { ItemInterface } from "./ItemInterface";
+import { ItemInterface } from "../../models/ItemInterface"
 
 export const AnalogClockItem: React.FC<ItemInterface> = ({ }) => {
   const [now, setNow] = useState(new Date());

@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { ItemInterface } from "./ItemInterface";
+import { ItemInterface } from "../../models/ItemInterface";
 
-export const NavigationItem: React.FC<ItemInterface> = ({ component }) => {
+export const NavigationItem: React.FC<ItemInterface> = ({  }) => {
   return (
     <div className="w-full h-full bg-gradient-to-br from-blue-900 to-blue-800 rounded-lg p-3 flex flex-col justify-between text-white border border-blue-600">
       {/* Header */}

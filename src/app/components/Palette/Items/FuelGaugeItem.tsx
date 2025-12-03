@@ -1,4 +1,7 @@
-import { ItemInterface } from "./ItemInterface";
+"use client";
+
+import { ItemInterface } from "../../models/ItemInterface";
+
 
 export const FuelGaugeItem: React.FC<ItemInterface> = ({ }) => {
     const sizePx = 140 ;
@@ -8,7 +11,7 @@ export const FuelGaugeItem: React.FC<ItemInterface> = ({ }) => {
     const totalTicks = majorTicks;
     return (
         <div
-            className="flex items-center justify-center w-full h-full"
+            className="flex items-center justify-center w-full h-full "
         >
             <div
                 className="relative w-full mb-8"

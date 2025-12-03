@@ -1,4 +1,6 @@
-import { ItemInterface } from "./ItemInterface";
+"use client";
+
+import { ItemInterface } from "../../models/ItemInterface";
 
 export const SpeedometerItem: React.FC<ItemInterface> = ({ }) => {
 

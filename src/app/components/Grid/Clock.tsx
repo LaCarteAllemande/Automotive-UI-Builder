@@ -31,8 +31,8 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
       className={`
         w-full h-full rounded-2xl
         flex flex-col items-center justify-center
-        border border-cyan-200/10 shadow-[0_0_25px_rgba(0,255,255,0.05)]
-        text-cyan-300
+        border border-cyan-200/10 shadow-[0_0_25px_rgba(0,255,255,0.05)] 
+        text-cyan-300 
         ${padding}
       `}
     >

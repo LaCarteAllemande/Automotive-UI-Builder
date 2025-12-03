@@ -4,10 +4,11 @@ import React, { ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { ComponentData } from "../../models/ComponentData";
+import { ItemInterface } from "../../models/ItemInterface";
 
 
 interface ItemContainerProps {
-  wrapped: React.ComponentType<{ component: ComponentData }>;
+  wrapped: React.ComponentType<ItemInterface>;
   component: ComponentData
 }
 
@@ -30,7 +31,7 @@ export const ItemContainer: React.FC<ItemContainerProps> = ({ wrapped, component
       className=" relative "
     >
       <div className="max-w-44 max-h-40 ">
-      {<WrappedComponent component={component} />}
+      <WrappedComponent key={component.id + "-item"} itemData={component} />
       </div>
       
       <div className=" w-full flex justify-center items-center flex-col mt-2">

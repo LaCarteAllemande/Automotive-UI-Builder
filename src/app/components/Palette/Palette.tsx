@@ -5,22 +5,7 @@ import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 import {getPaletteItem} from "../../utils/ItemRegistery"
 
-export function ComponentItem({
-  component
-}: {
-  component: ComponentData;
-}) {
-  return (
-    <div
-      className="w-full h-full overflow-hidden border border-orange-500 p-4 flex items-center justify-center select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
-    >
-      <div className="text-center">
-        <div className="text-2xl mb-2">📦</div>
-        <div className="text-sm font-medium">{component.label}</div>
-      </div>
-    </div>
-  );
-}
+import { ItemInterface } from "../models/ItemInterface";
 
 
 // TODO : put all these maps in a json
@@ -138,7 +123,7 @@ export default function Palette({ components }: PaletteProps) {
       <div
         ref={carouselRef}
         // px-20 ?
-        className="flex items-center  h-full justify-around gap-6 px-20  w-full snap-x snap-mandatory scroll-smooth  scrollbar-hide"
+        className="flex items-center  h-full justify-around gap-6 px-40  w-full snap-x snap-mandatory scroll-smooth  scrollbar-hide"
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",
@@ -147,10 +132,8 @@ export default function Palette({ components }: PaletteProps) {
         {components.map((comp, index) => {
           
           let Comp = getPaletteItem(comp.id);
-          if (comp.inUse){
+          if (comp.inUse || !Comp){
             return}
-          if (!Comp) Comp = ComponentItem;
-
           return (
             <ItemContainer key={index.toString()} component={comp} wrapped={Comp} />
           );

@@ -8,17 +8,19 @@ import { Speedometer } from "../components/Grid/Speedometer";
 import { FuelGauge } from "../components/Grid/FuelGauge";
 import { Temperature } from "../components/Grid/Temperature";
 // PALETTE ITEM COMPONENTS
-import { SpotifyItem } from "../components/Palette/items/SpotifyItem";
-import { MeteorologicalItem } from "../components/Palette/items/MeteorologicalItem";
-import { NavigationItem } from "../components/Palette/items/NavigationItem";
-import { ClockItem } from "../components/Palette/items/ClockItem";
-import { AnalogClockItem } from "../components/Palette/items/AnalogClockItem";
-import { SpeedometerItem } from "../components/Palette/items/SpeedometerItem";
-import { FuelGaugeItem } from "../components/Palette/items/FuelGaugeItem";
-import { TemperatureItem } from "../components/Palette/items/TemperatureItem";
+import { SpotifyItem } from "../components/Palette/Items/SpotifyItem";
+import { MeteorologicalItem } from "../components/Palette/Items/MeteorologicalItem";
+import { NavigationItem } from "../components/Palette/Items/NavigationItem";
+import { ClockItem } from "../components/Palette/Items/ClockItem";
+import { AnalogClockItem } from "../components/Palette/Items/AnalogClockItem";
+import { SpeedometerItem } from "../components/Palette/Items/SpeedometerItem";
+import { FuelGaugeItem } from "../components/Palette/Items/FuelGaugeItem";
+import { TemperatureItem } from "../components/Palette/Items/TemperatureItem";
 
 
 import React from "react";
+import { ComponentInterface } from "../components/models/ComponentInterface";
+import { ItemInterface } from "../components/models/ItemInterface";
 
 
 export function getItem(id: string) {
@@ -32,7 +34,7 @@ export function getPaletteItem(id: string) {
 
 const COMPONENT_REGISTRY: Record<
     string,
-    { component: React.FC<any>; item: React.FC<any> }
+    { component: React.FC<ComponentInterface>; item: React.FC<ItemInterface> }
 > = {
     spotify: { component: Spotify, item: SpotifyItem },
     meteorological: { component: MeteorologicalComponent, item: MeteorologicalItem },
