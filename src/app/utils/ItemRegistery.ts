@@ -7,7 +7,6 @@ import { AnalogClock } from "../components/Grid/AnalogClock";
 import { Speedometer } from "../components/Grid/Speedometer";
 import { FuelGauge } from "../components/Grid/FuelGauge";
 import { Temperature } from "../components/Grid/Temperature";
-import {Youtube} from "../components/Grid/Youtube";
 // PALETTE ITEM COMPONENTS
 import { SpotifyItem } from "../components/Palette/items/SpotifyItem";
 import { MeteorologicalItem } from "../components/Palette/items/MeteorologicalItem";
@@ -42,7 +41,6 @@ const COMPONENT_REGISTRY: Record<
     analogClock: { component: AnalogClock, item: AnalogClockItem },
     speed: { component: Speedometer, item: SpeedometerItem },
     fuel: { component: FuelGauge, item: FuelGaugeItem },
-    temp: { component: Temperature, item: TemperatureItem },
-    youtube: { component: Youtube, item: TemperatureItem },
+    temp: { component: Temperature, item: TemperatureItem }
 };
 

@@ -44,20 +44,6 @@ export const ClockItem: React.FC<ItemInterface> = ({ }) => {
         {formatTime(time)}
       </div>
 
-      {/* Date */}
-      <div
-        className={`
-          mt-1 text-white/50 font-[Digital-7] tracking-widest
-          text-xs
-        `}
-      >
-        {time.toLocaleDateString("en-IT", {
-          weekday: "long",
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        })}
-      </div>
     </div>
   );
 };
