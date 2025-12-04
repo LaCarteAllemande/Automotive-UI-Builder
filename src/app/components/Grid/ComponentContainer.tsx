@@ -22,6 +22,7 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
   row,
   col,
   span,
+  cell,
   onRemove,
 }) => {
   const [isDragging] = React.useState(false);
