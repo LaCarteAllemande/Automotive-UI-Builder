@@ -7,32 +7,10 @@ import { NavigationItem } from "./Items/NavigationItem";
 import { ClockItem } from "./Items/ClockItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
+import {getPaletteItem} from "../../utils/ItemRegistery"
 
-export function ComponentItem({
-  component
-}: {
-  component: ComponentData;
-}) {
-  return (
-    <div
-      className="w-full h-full overflow-hidden border border-orange-500 p-4 flex items-center justify-center select-none text-white bg-gray-800 rounded-md hover:bg-gray-700 transition-colors"
-    >
-      <div className="text-center">
-        <div className="text-2xl mb-2">📦</div>
-        <div className="text-sm font-medium">{component.label}</div>
-      </div>
-    </div>
-  );
-}
+import { ItemInterface } from "../models/ItemInterface";
 
-
-
-const componentMap: Record<string, React.FC<{ component: ComponentData }>> = {
-  spotify: SpotifyItem,
-  meteorological: MeteorologicalItem,
-  comp3: NavigationItem,
-  comp4: ClockItem,
-};
 
 interface PaletteProps {
   components: ComponentData[];
@@ -61,6 +39,7 @@ export default function Palette({ components }: PaletteProps) {
       container.addEventListener("scroll", updateScrollState);
       return () => container.removeEventListener("scroll", updateScrollState);
     }
+    console.log("state changed ?")
   }, [components]);
 
   // Keyboard navigation
@@ -143,52 +122,19 @@ export default function Palette({ components }: PaletteProps) {
       <div
         ref={carouselRef}
         // px-20 ?
-        className="flex items-center  h-full justify-around gap-6 px-20  w-full snap-x snap-mandatory scroll-smooth  scrollbar-hide"
+        className="flex items-center  h-full justify-around gap-6 px-40  w-full snap-x snap-mandatory scroll-smooth  scrollbar-hide"
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",
         }}
       >
         {components.map((comp, index) => {
-          let Comp = componentMap[comp.id];
-          if (!Comp) Comp = ComponentItem;
-
+          
+          let Comp = getPaletteItem(comp.id);
+          if (comp.inUse || !Comp){
+            return}
           return (
             <ItemContainer key={index.toString()} component={comp} wrapped={Comp} />
-            // <div
-            //   key={comp.id}
-            //   className={`flex-shrink-0 snap-center flex flex-col items-center justify-center transition-all duration-200 ${
-            //     isSelected ? "scale-105" : "hover:scale-102"
-            //   }`}
-            //   style={sizeStyle}
-            // >
-            //   <div
-            //     className={`relative cursor-pointer transition-all duration-200 ${
-            //       isSelected ? "ring-2 ring-blue-400 ring-offset-2 ring-offset-gray-900" : ""
-            //     }`}
-            //     onClick={() => handleComponentClick(comp.id)}
-            //   >
-            //     <Comp
-            //       id={comp.id}
-            //       label={comp.label}
-            //       x={comp.width}
-            //       y={comp.height}
-            //     />
-            //     {/* {isSelected && (
-            //       <div className="absolute -top-2 -right-2 w-4 h-4 bg-blue-400 rounded-full flex items-center justify-center">
-            //         <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
-            //           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-            //         </svg>
-            //       </div>
-            //     )} */}
-            //   </div>
-              
-            //   <div className="mt-2 text-center">
-            //   {/* Component info */}
-            //     <div className="text-white text-xs font-medium">{comp.label}</div>
-            //     <div className="text-gray-400 text-xs">{comp.width}×{comp.height}</div>
-            //   </div>
-            // </div>
           );
         })}
       </div>

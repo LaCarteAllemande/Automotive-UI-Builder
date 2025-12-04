@@ -3,12 +3,10 @@
 import {Cell} from "../models/Cell";
 import { CellState } from "../models/CellState";
 import GridCell from "./GridCell"
-import { Spotify } from "./Spotify"
-import {MeteorologicalComponent } from './Meteo'
-import { Navigation } from './Navigation'
-import { Clock } from './Clock'
 import { ComponentContainer } from "./ComponentContainer";
-import { ComponentInterface } from "./ComponentInterface";
+
+import {getItem} from "../../utils/ItemRegistery"
+
 interface CellHighlight {
   row: number;
   col: number;
@@ -24,12 +22,6 @@ interface GridProps {
   onRemoveComponent?: (row: number, col: number) => void;
 }
 
-const cellComponents: Record<string, React.FC<ComponentInterface>> = {
-  "spotify": Spotify,
-  "meteorological": MeteorologicalComponent,
-  "comp3": Navigation, // Navigation component
-  "comp4": Clock, // Clock component
-};
 
 export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent }: GridProps) {
   return (
@@ -54,7 +46,7 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, s
   
     // handle occupied state (return the specific component for the ID)
     if (cell.state === CellState.Occupied) {
-      const SpecificComponent = cellComponents[cell.id];
+      const SpecificComponent = getItem(cell.id);
       
       if (SpecificComponent) {
         return <ComponentContainer component={SpecificComponent} key={`${r}-${c}`}
@@ -63,7 +55,8 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, s
         row={r}
         col={c}
         onRemove={onRemoveComponent ? () => onRemoveComponent(r, c) : undefined}
-        id={cell.id}/>
+        id={cell.id}
+        showCells={showCells} />
     
       }
       //return null; // if no match

@@ -29,10 +29,9 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: `draggable-${id}-${row}-${col}`,
     data: {
-      type: "existing-component",
       fromRow: row,
       fromCol: col,
-      component : component
+      cell : cell
     },
   });
 
@@ -53,7 +52,7 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
         gridRowEnd: span ? `span ${span.height}` : undefined,
         ...style,
       }}
-      className="relative group cursor-grab active:cursor-grabbing"
+      className={` group cursor-grab active:cursor-grabbing relative`}
       {...listeners}
       {...attributes}
     >

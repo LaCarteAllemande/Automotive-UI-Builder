@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ItemInterface } from "./ItemInterface";
+import { ItemInterface } from "../../models/ItemInterface";
 
-export const ClockItem: React.FC<ItemInterface> = () => {
+export const ClockItem: React.FC<ItemInterface> = ({ }) => {
   const [time, setTime] = useState(new Date());
 
   useEffect(() => {
@@ -22,17 +22,28 @@ export const ClockItem: React.FC<ItemInterface> = () => {
   };
 
   return (
-    <div className="w-full h-full bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg p-3 flex flex-col justify-center items-center text-white border border-gray-600">
-      {/* Clock icon */}
-      <div className="text-2xl mb-1">🕐</div>
-      
-      {/* Time Display */}
-      <div className="text-sm font-mono font-bold text-white">
+<div
+      className={`
+        w-full h-full rounded-xl 
+        flex flex-col items-center justify-center 
+        border border-cyan-200/10 shadow-[0_0_25px_rgba(0,255,255,0.05)] bg-black/30
+        p-6 
+      `}
+    >
+      {/* Time */}
+      <div
+        className={`
+          font-[Digital-7]
+          text-2xl
+
+          text-cyan-300
+          text-center
+          tracking-[0.15em]
+        `}
+      >
         {formatTime(time)}
       </div>
-      
-      {/* Label */}
-      <div className="text-xs text-gray-400 mt-1">Clock</div>
+
     </div>
   );
 };
