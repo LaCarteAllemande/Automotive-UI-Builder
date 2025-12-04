@@ -1,210 +1,243 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
-export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) => {
-  const [temp, setTemp] = useState<number | null>(null);
-  const [humidity, setHumidity] = useState<number | null>(null);
-  const [wind, setWind] = useState<number | null>(null);
-  const [condition, setCondition] = useState<string>("Loading...");
-  const [loading, setLoading] = useState(true);
+interface WeatherData {
+  temp: number;
+  feelsLike: number;
+  condition: string;
+  description: string;
+  humidity: number;
+  windSpeed: number;
+  windDirection: number;
+  pressure: number;
+  visibility: number;
+  icon: string;
+  city: string;
+  country: string;
+}
 
-  const compact = useMemo(() => span?.height === 1, [span]);
+const getWeatherIcon = (icon: string): React.ReactNode => {
+  // Map OpenWeather icon codes to SVG icons
+  if (icon.includes("01")) {
+    // Clear sky
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="12" fill="rgba(255,255,255,0.95)"/>
+        <circle cx="32" cy="32" r="10" fill="rgba(255,220,0,0.8)"/>
+      </svg>
+    );
+  } else if (icon.includes("02") || icon.includes("03") || icon.includes("04")) {
+    // Clouds
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="white" opacity="0.95">
+          {icon.includes("02") && <circle cx="50" cy="20" r="6" fill="rgba(255,255,255,0.95)"/>}
+          <path d="M20 36a8 8 0 0 1 8-8h1a12 12 0 1 1 0 24H20a8 8 0 0 1 0-16z" fill="rgba(255,255,255,0.9)"/>
+        </g>
+      </svg>
+    );
+  } else if (icon.includes("09") || icon.includes("10")) {
+    // Rain
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="white" opacity="0.95">
+          <path d="M20 36a8 8 0 0 1 8-8h1a12 12 0 1 1 0 24H20a8 8 0 0 1 0-16z" fill="rgba(255,255,255,0.9)"/>
+        </g>
+        <g stroke="rgba(173,216,230,0.8)" strokeWidth="1.5" strokeLinecap="round">
+          <line x1="28" y1="44" x2="28" y2="50"/>
+          <line x1="36" y1="44" x2="36" y2="50"/>
+          <line x1="44" y1="44" x2="44" y2="50"/>
+        </g>
+      </svg>
+    );
+  } else if (icon.includes("11")) {
+    // Thunderstorm
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="white" opacity="0.95">
+          <path d="M20 36a8 8 0 0 1 8-8h1a12 12 0 1 1 0 24H20a8 8 0 0 1 0-16z" fill="rgba(255,255,255,0.9)"/>
+        </g>
+        <path d="M32 38 L38 44 L34 44 L36 52 L28 44 L32 44 Z" fill="rgba(255,255,0,0.9)"/>
+      </svg>
+    );
+  } else if (icon.includes("13")) {
+    // Snow
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="white" opacity="0.95">
+          <path d="M20 36a8 8 0 0 1 8-8h1a12 12 0 1 1 0 24H20a8 8 0 0 1 0-16z" fill="rgba(255,255,255,0.9)"/>
+        </g>
+        <circle cx="28" cy="48" r="2" fill="rgba(255,255,255,0.9)"/>
+        <circle cx="36" cy="48" r="2" fill="rgba(255,255,255,0.9)"/>
+        <circle cx="44" cy="48" r="2" fill="rgba(255,255,255,0.9)"/>
+      </svg>
+    );
+  } else if (icon.includes("50")) {
+    // Mist/Fog
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="white" opacity="0.6">
+          <ellipse cx="20" cy="36" rx="12" ry="6"/>
+          <ellipse cx="32" cy="40" rx="10" ry="5"/>
+          <ellipse cx="44" cy="36" rx="8" ry="4"/>
+        </g>
+      </svg>
+    );
+  } else {
+    // Default cloud
+    return (
+      <svg className="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="white" opacity="0.95">
+          <path d="M20 36a8 8 0 0 1 8-8h1a12 12 0 1 1 0 24H20a8 8 0 0 1 0-16z" fill="rgba(255,255,255,0.9)"/>
+        </g>
+      </svg>
+    );
+  }
+};
+
+export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) => {
+  const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const { latitude, longitude } = coords;
+    let mounted = true;
 
-          const res = await fetch(
-            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&hourly=relative_humidity_2m`
-          );
+    const fetchWeatherData = async () => {
+      try {
+        // Get current location
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 60000,
+          });
+        });
 
-          const data = await res.json();
-          const current = data.current_weather;
-          const humidityVal = data.hourly.relative_humidity_2m[0];
+        const location = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
 
-          setTemp(current.temperature);
-          setWind(current.windspeed);
-          setHumidity(humidityVal);
-          setCondition(mapWeatherCode(current.weathercode));
-        } catch (err) {
-          console.error("Weather fetch error:", err);
-          setCondition("Unavailable");
+        // Fetch weather data
+        const response = await fetch(`/api/weather?lat=${location.lat}&lng=${location.lng}`);
+        const data = await response.json();
+
+        if (response.ok) {
+          if (mounted) {
+            setWeatherData(data);
+            setError(null);
+          }
+        } else {
+          if (mounted) {
+            setError(data.error || "Failed to fetch weather");
+          }
         }
-
-        setLoading(false);
-      },
-      () => {
-        setCondition("Location Denied");
-        setLoading(false);
+      } catch (err) {
+        if (mounted) {
+          setError(err instanceof Error ? err.message : "Failed to get location");
+        }
+      } finally {
+        if (mounted) setLoading(false);
       }
-    );
+    };
+
+    fetchWeatherData();
+
+    // Update every 5 minutes
+    const interval = setInterval(fetchWeatherData, 300000);
+
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
-  function mapWeatherCode(code: number): string {
-    const map: Record<number, string> = {
-      0: "Clear",
-      1: "Mostly Clear",
-      2: "Partly Cloudy",
-      3: "Overcast",
-      45: "Foggy",
-      48: "Rime Fog",
-      51: "Light Drizzle",
-      61: "Rain",
-      71: "Snow",
-      80: "Showers",
-    };
-    return map[code] ?? "Weather";
-  }
+  const formatCondition = (condition: string) => {
+    return condition
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
 
   return (
     <div
-      className="
-        h-full p-3 rounded-xl 
-        bg-gradient-to-b from-black/20 via-slate-900/20 to-slate-950/20 
-        text-white select-none 
-        shadow-[0_0_20px_rgba(0,180,255,0.05)]
-        border border-white/10
-        relative overflow-hidden
-      "
+      className="h-full p-3 rounded-xl bg-gradient-to-b from-black to-sky-950 text-white shadow-lg select-none relative group"
+      aria-label="Weather Component"
+      style={{
+        gridColumnEnd: span ? `span ${span.width}` : undefined,
+        gridRowEnd: span ? `span ${span.height}` : undefined,
+      }}
     >
-      {/* Background grid */}
-      <div
-        className="absolute inset-0 opacity-[0.08] pointer-events-none"
-        style={{
-          backgroundImage:
-            "linear-gradient(#fff 0.5px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 0.5px)",
-          backgroundSize: "34px 34px",
-        }}
-      />
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="text-xs tracking-widest text-white/70">WEATHER</div>
-        <div className="text-base font-light text-cyan-300">
-          {loading || temp === null ? "--°C" : `${temp}°C`}
+      <div className="flex flex-col h-full">
+        {/* header */}
+        <div className="flex items-center justify-between mb-2">
+          <div className="text-sm font-semibold">Weather</div>
+          {weatherData && (
+            <div className="text-xs opacity-90">{weatherData.temp}°C</div>
+          )}
+          {loading && (
+            <div className="text-xs opacity-90">Loading...</div>
+          )}
         </div>
-      </div>
 
-      {/* FULL MODE (normal height) */}
-      {!compact && (
-        <div className="relative flex flex-col h-full z-10">
+        {/* Main content */}
+        <div className="flex-1 flex flex-col justify-center items-center">
+          {loading ? (
+            <div className="text-center">
+              <div className="text-sm text-sky-200">Loading weather...</div>
+            </div>
+          ) : error ? (
+            <div className="text-center">
+              <div className="text-sm text-red-300">Error</div>
+              <div className="text-xs text-red-200 mt-1">{error}</div>
+            </div>
+          ) : weatherData ? (
+            <>
+              {/* Weather icon */}
+              <div className="mb-2">
+                {getWeatherIcon(weatherData.icon)}
+              </div>
 
+              {/* Condition */}
+              <div className="text-xs text-sky-200 mb-2">
+                {formatCondition(weatherData.description)}
+              </div>
 
+              {/* Location */}
+              <div className="text-xs text-sky-300 opacity-80">
+                {weatherData.city}, {weatherData.country}
+              </div>
+            </>
+          ) : null}
+        </div>
 
-          {/* Icon */}
-          <div className="flex-1 flex flex-col items-center justify-center">
-            <svg
-              className="w-16 h-16 mb-2"
-              viewBox="0 0 64 64"
-              fill="none"
-              stroke="white"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="42" cy="18" r="6" stroke="rgba(0,200,255,0.8)" />
-              <path
-                d="M22 38c0-5 4-9 9-9h1c7 0 13 6 13 13s-6 13-13 13H22c-5 0-9-4-9-9s4-8 9-8z"
-                stroke="rgba(255,255,255,0.85)"
-              />
-            </svg>
-
-            {/* Sparkline */}
-            <svg className="w-28 h-8 opacity-90" viewBox="0 0 100 30" preserveAspectRatio="none">
-              <polyline
-                fill="none"
-                stroke="rgba(0,180,255,0.7)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                points="0,18 20,12 40,14 60,8 80,10 100,6"
-              />
-            </svg>
-          </div>
-
-          {/* Footer */}
-          <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-
+        {/* footer stats */}
+        {weatherData && (
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
             <div className="flex flex-col">
-              <span className="text-white/50">Condition</span>
-              <span className="text-sm text-cyan-300">
-                {loading ? "Loading..." : condition}
-              </span>
+              <span className="opacity-80">Condition</span>
+              <span className="font-medium text-sm">{formatCondition(weatherData.condition)}</span>
             </div>
-
             <div className="flex flex-col text-right">
-              <span className="text-white/50">Humidity</span>
-              <span className="text-sm text-cyan-300">
-                {humidity === null ? "--" : `${humidity}%`}
-              </span>
+              <span className="opacity-80">Humidity</span>
+              <span className="font-medium text-sm">{weatherData.humidity}%</span>
             </div>
 
-            {/* Wind */}
-            <div className="col-span-2 flex items-center justify-between mt-1 text-xs">
-              <div className="flex items-center gap-2 text-white/70">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.4">
+            <div className="col-span-2 mt-1 flex items-center justify-between text-xs opacity-95">
+              <div className="flex items-center gap-2">
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 12h3l3 9 4-18 3 9h4" />
                 </svg>
                 <span>Wind</span>
               </div>
-
-              <div className="text-sm text-cyan-300">
-                {wind === null ? "--" : `${wind} km/h`}
-              </div>
+              <div className="font-medium">{weatherData.windSpeed} km/h</div>
             </div>
-
           </div>
-
-        </div>
-      )}
-
-      {/* COMPACT MODE */}
-      {compact && (
-        <div className="relative flex  h-full items-center justify-around z-10 px-1 ">
-          <div className="flex items-center justify-center  h-full">
-                      {/* Mini icon */}
-          <svg
-            className="w-28 h-28 opacity-90"
-            viewBox="0 0 64 64"
-            fill="none"
-            stroke="white"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="42" cy="18" r="6" stroke="rgba(0,200,255,0.8)" />
-            <path
-              d="M22 38c0-5 4-9 9-9h1c7 0 13 6 13 13s-6 13-13 13H22c-5 0-9-4-9-9s4-8 9-8z"
-              stroke="rgba(255,255,255,0.85)"
-            />
-          </svg>
-          </div>
-
-
-          {/* Compact info strip */}
-          <div className="col-span-2  h-full flex flex-col   justify-center items-center  ml-8">
-
-            <div className="flex flex-col text-left w-full">
-              <span className="text-white/40">Temp</span>
-              <span className="text-cyan-300 ml-2">{temp ?? "--"}°C</span>
-            </div>
-
-            <div className="flex flex-col text-left  w-full">
-              <span className="text-white/40">Hum</span>
-              <span className="text-cyan-300 ml-2">{humidity ?? "--"}%</span>
-            </div>
-
-            <div className="flex flex-col text-left  w-full">
-              <span className="text-white/40">Wind</span>
-              <span className="text-cyan-300 ml-2">{wind ?? "--"} km/h</span>
-            </div>
-
-          </div>
-
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

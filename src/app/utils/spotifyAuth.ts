@@ -38,6 +38,7 @@ export function buildAuthUrl({
   const scope = [
     "user-read-playback-state",
     "user-read-currently-playing",
+    "user-modify-playback-state",
   ].join(" ");
 
   const params = new URLSearchParams({
@@ -48,6 +49,7 @@ export function buildAuthUrl({
     state,
     code_challenge_method: "S256",
     code_challenge: codeChallenge,
+    show_dialog: "true", // Force re-authorization dialog
   });
 
   return `${SPOTIFY_AUTH_URL}?${params.toString()}`;

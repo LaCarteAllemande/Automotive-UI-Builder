@@ -10,20 +10,21 @@ export async function GET() {
   const state = Math.random().toString(36).slice(2);
   const verifier = generateCodeVerifier();
   const challenge = await generateCodeChallenge(verifier);
+  const isProduction = process.env.NODE_ENV === "production";
 
   const cookieStore = await cookies();
   cookieStore.set("spotify_pkce_verifier", verifier, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: true,
+    secure: isProduction,
     maxAge: 600,
   });
   cookieStore.set("spotify_oauth_state", state, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: true,
+    secure: isProduction,
     maxAge: 600,
   });
 

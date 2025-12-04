@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
+import { SpotifyItem } from "./Items/SpotifyItem";
+import { MeteorologicalItem } from "./Items/MeteorologicalItem";
+import { NavigationItem } from "./Items/NavigationItem";
+import { ClockItem } from "./Items/ClockItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 import {getPaletteItem} from "../../utils/ItemRegistery"
@@ -14,10 +18,8 @@ interface PaletteProps {
 
 export default function Palette({ components }: PaletteProps) {
   const carouselRef = useRef<HTMLDivElement | null>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [selectedComponent, setSelectedComponent] = useState<string | null>(null);
 
   // Check scroll position and update navigation state
   const updateScrollState = () => {

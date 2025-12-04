@@ -1,48 +1,12 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { refreshAccessToken } from "@/app/utils/spotifyAuth";
-
-async function getAccessToken() {
-  const store = await cookies();
-  const access = store.get("spotify_access_token")?.value;
-  const expiresAtStr = store.get("spotify_access_expires")?.value;
-  const refresh = store.get("spotify_refresh_token")?.value;
-  const expiresAt = expiresAtStr ? Number(expiresAtStr) : 0;
-
-  if (access && Date.now() < expiresAt) return access;
-  if (!refresh) throw new Error("Missing refresh token");
-
-  const refreshed = await refreshAccessToken(refresh);
-  store.set("spotify_access_token", refreshed.access_token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: true,
-    path: "/",
-    maxAge: refreshed.expires_in,
-  });
-  const newExpires = Date.now() + refreshed.expires_in * 1000 - 60_000;
-  store.set("spotify_access_expires", String(newExpires), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: true,
-    path: "/",
-    maxAge: refreshed.expires_in,
-  });
-  if (refreshed.refresh_token) {
-    store.set("spotify_refresh_token", refreshed.refresh_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: true,
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-  }
-  return refreshed.access_token;
-}
+import {
+  getSpotifyAccessToken,
+  SpotifyAuthError,
+} from "@/app/api/spotify/helpers";
 
 export async function GET() {
   try {
-    const token = await getAccessToken();
+    const token = await getSpotifyAccessToken();
     const res = await fetch(
       "https://api.spotify.com/v1/me/player/currently-playing",
       {
@@ -57,6 +21,12 @@ export async function GET() {
     const data = await res.json();
     return NextResponse.json(data);
   } catch (e: unknown) {
+    if (e instanceof SpotifyAuthError) {
+      return NextResponse.json(
+        { error: e.message },
+        { status: e.status ?? 401 }
+      );
+    }
     return new NextResponse(String(e), { status: 500 });
   }
 }

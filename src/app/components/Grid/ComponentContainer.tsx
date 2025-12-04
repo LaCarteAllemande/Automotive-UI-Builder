@@ -13,7 +13,7 @@ interface ComponentContainerProps {
   row: number;
   col: number;
   span: { width: number; height: number };
-  onRemove: () => void;
+  onRemove?: () => void;
 }
 
 export const ComponentContainer: React.FC<ComponentContainerProps> = ({
@@ -21,8 +21,8 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
   id,
   row,
   col,
-  cell,
   span,
+  cell,
   onRemove,
 }) => {
   const [isDragging] = React.useState(false);

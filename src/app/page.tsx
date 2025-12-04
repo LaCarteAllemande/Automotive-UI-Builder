@@ -1,5 +1,5 @@
 "use client";
-import { DndContext, PointerSensor, useSensor, useSensors, DragStartEvent, DragMoveEvent, DragEndEvent } from "@dnd-kit/core";
+import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent } from "@dnd-kit/core";
 import { useState, useEffect } from "react";
 import Grid from "./components/Grid/Grid";
 import Palette from "./components/Palette/Palette";
@@ -45,9 +45,7 @@ export default function Home() {
 
 
 
-  // Manual reset function for debugging
   const resetDragState = () => {
-    console.log('Manually resetting drag state');
     setActiveItem(null);
     setHighlightCells([]);
     setInvalidCells([]);
@@ -57,7 +55,6 @@ export default function Home() {
 
   // Force reset all drag state
   const forceResetDragState = () => {
-    console.log('Force resetting all drag state - remounting DndContext');
     setActiveItem(null);
     setHighlightCells([]);
     setInvalidCells([]);
@@ -68,7 +65,6 @@ export default function Home() {
     setDndKey(prev => prev + 1);
   };
 
-  // Expose reset functions to window for debugging
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).resetDragState = resetDragState;
@@ -84,19 +80,17 @@ export default function Home() {
 
   // Monitor for stuck drag state on mouse interactions
   useEffect(() => {
-    const handleMouseDown = (e: MouseEvent) => {
+    const handleMouseDown = () => {
       // If we detect a mousedown while system thinks it's still dragging,
       // it means the drag state is stuck - auto reset
       if (isDragging) {
-        console.warn('⚠️ Detected mousedown while drag state is stuck, auto-resetting');
         forceResetDragState();
       }
     };
 
-    const handleClick = (e: MouseEvent) => {
+    const handleClick = () => {
       // If clicking on something while drag state is stuck
       if (isDragging && !activeItem) {
-        console.warn('⚠️ Detected click with stuck drag state, auto-resetting');
         forceResetDragState();
       }
     };
@@ -120,7 +114,6 @@ export default function Home() {
       // Ctrl+Shift+R to force reset drag state
       if (event.ctrlKey && event.shiftKey && event.key === 'R') {
         event.preventDefault();
-        console.log('Force reset triggered by keyboard shortcut');
         forceResetDragState();
       }
     };
@@ -187,7 +180,7 @@ export default function Home() {
     console.log("DROP", component.id, component.width, component.height, activeItem)
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
-      if (newGrid[row][col].state === CellState.Occupied) return newGrid;
+      if (newGrid[row]?.[col]?.state === CellState.Occupied) return newGrid;
       newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
       console.log(row,col, "disabled ")
       for (let r = row; r < row + component.height; r++) {
@@ -239,7 +232,7 @@ export default function Home() {
                   state: CellState.Enable,
                 };
               }
-              return { ...cell };
+              return cell;
             })
           );
             
@@ -275,8 +268,7 @@ export default function Home() {
         setHighlightCells([]);
         setInvalidCells([]);
       }
-    } catch (error) {
-      console.error('Error in handleHover:', error);
+    } catch {
       setHighlightCells([]);
       setInvalidCells([]);
     }
@@ -285,7 +277,6 @@ export default function Home() {
 
   //REMOVE 
   const handleRemoveComponent = (row: number, col: number) => {
-    console.log('Removing component at:', row, col);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
 
@@ -433,11 +424,9 @@ export default function Home() {
 
             // Check if drag state is stuck from previous operation
             if (isDragging) {
-              console.warn('⚠️ Drag started while already dragging - forcing reset first');
               forceResetDragState();
               // Small delay to let the reset complete
               setTimeout(() => {
-                console.log('Retry drag after reset');
               }, 50);
               return;
             }
@@ -453,11 +442,9 @@ export default function Home() {
             // Check if it's a new component from palette
             const item = paletteItems.find((i) => i.id === event.active.id);
             if (item) {
-              console.log('✓ Palette item detected:', item.label);
               setActiveItem(item);
               setShowCells(true);
             } else {
-              console.warn('✗ Unknown drag source');
               setIsDragging(false);
             }
           }}
@@ -480,18 +467,14 @@ export default function Home() {
                   console.log('✓ Relocating component:', active.data.current.fromRow, active.data.current.fromCol, '→', row, col);
                   handleRelocateComponent(fromRow, fromCol, row, col, cell);
                 } else if (activeItem) {
-                  console.log('✓ Dropping new component:', activeItem.label, 'at', row, col);
                   handleDrop(activeItem, row, col);
                 } else {
-                  console.warn('✗ No active item found');
                 }
               }
-            } catch (error) {
-              console.error('✗ ERROR in drag end:', error);
+            } catch {
               forceResetDragState();
             } finally {
               // Always reset state
-              console.log('Resetting drag state');
               setIsDragging(false);
               setShowCells(false);
               setActiveItem(null);
@@ -500,7 +483,6 @@ export default function Home() {
             }
           }}
           onDragCancel={() => {
-            console.log('=== DRAG CANCELLED ===');
             // Reset all state
             setIsDragging(false);
             setShowCells(false);
