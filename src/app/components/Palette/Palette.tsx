@@ -8,9 +8,6 @@ import {getPaletteItem} from "../../utils/ItemRegistery"
 import { ItemInterface } from "../models/ItemInterface";
 
 
-// TODO : put all these maps in a json
-
-
 interface PaletteProps {
   components: ComponentData[];
 }

@@ -7,6 +7,7 @@ import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
 import ClientOnly from "./components/ClientOnly";
 import { ComponentData } from "./components/models/ComponentData";
+import { SaveButton } from "./components/SaveButton";
 
 const NB_ROWS = 3;
 const NB_COLS = 7;
@@ -528,6 +529,7 @@ export default function Home() {
               />
             </div>
             {/* Palette with smooth slide animation */}
+            {isPaletteVisible ? <SaveButton  grid={grid}/> : "" }
             {!isClusterMode && (
               <div
                 className={`absolute top-[720px]  w-full bottom-0 border-t border-white flex flex-col flex-grow  transition-all duration-500 ease-in-out ${isPaletteVisible ? " translate-y-0  " : " translate-y-full "
@@ -556,6 +558,8 @@ export default function Home() {
                 </div>
 
                 <Palette components={paletteItems} />
+                
+                
               </div>
             )}
           </main>

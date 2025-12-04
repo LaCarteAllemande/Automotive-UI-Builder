@@ -21,6 +21,10 @@ import { TemperatureItem } from "../components/Palette/Items/TemperatureItem";
 import React from "react";
 import { ComponentInterface } from "../components/models/ComponentInterface";
 import { ItemInterface } from "../components/models/ItemInterface";
+import { RadioComponent } from "../components/Grid/Radio";
+import { RadioItem } from "../components/Palette/Items/RadioItem";
+import { WarningComponent } from "../components/Grid/Warning";
+import { WarningItem } from "../components/Palette/Items/WarningItem";
 
 
 export function getItem(id: string) {
@@ -43,6 +47,8 @@ const COMPONENT_REGISTRY: Record<
     analogClock: { component: AnalogClock, item: AnalogClockItem },
     speed: { component: Speedometer, item: SpeedometerItem },
     fuel: { component: FuelGauge, item: FuelGaugeItem },
-    temp: { component: Temperature, item: TemperatureItem }
+    temp: { component: Temperature, item: TemperatureItem },
+    radio: { component: RadioComponent, item: RadioItem },
+    warning: { component: WarningComponent, item: WarningItem }
 };
 
