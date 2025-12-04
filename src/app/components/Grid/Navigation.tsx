@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ComponentInterface } from "./ComponentInterface";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 interface NavigationData {
   currentLocation: {
