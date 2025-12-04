@@ -14,7 +14,7 @@ type PlayerAction = "play" | "pause" | "next" | "previous";
 
 const LOGIN_BASE = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
 
-export const Spotify: React.FC<ComponentInterface> = () => {
+export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
   const [data, setData] = useState<CurrentlyPlaying | null>(null);
   const [loading, setLoading] = useState(true);
   const [needsAuth, setNeedsAuth] = useState(false);
@@ -138,17 +138,32 @@ export const Spotify: React.FC<ComponentInterface> = () => {
   const mainAction: PlayerAction = isPlaying ? "pause" : "play";
   const mainIcon = isPlaying ? "⏸" : "▶";
 
+  const isSmall = span?.height === 1;
+
   return (
-    <div className="h-full bg-[#121212] text-white rounded-2xl border border-white/10 p-4 flex flex-col justify-between shadow-lg relative">
+    <div 
+      className={`
+        h-full w-full rounded-2xl
+        flex flex-col justify-between
+        border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30
+        shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10
+        bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black
+        text-cyan-700 dark:text-cyan-300
+        ${isSmall ? "p-3" : "p-4"}
+        relative
+      `}
+    >
       {needsAuth ? (
         <div className="flex flex-1 flex-col items-center justify-center text-center space-y-4">
-          <div className="text-xl font-semibold">Spotify not connected</div>
-          <p className="text-sm text-gray-400">
+          <div className="text-xl font-semibold text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_8px_rgba(0,255,255,0.5)] dark:drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]">
+            Spotify not connected
+          </div>
+          <p className="text-sm text-cyan-700/80 dark:text-cyan-300/60">
             Log in to sync with your Spotify account and control playback.
           </p>
           <button
             onClick={handleLogin}
-            className="px-4 py-2 rounded-full bg-green-500 text-black font-semibold hover:bg-green-400 transition-colors"
+            className="px-4 py-2 rounded-full bg-cyan-500/30 dark:bg-cyan-500/20 border border-cyan-600/50 dark:border-cyan-300/30 text-cyan-900 dark:text-cyan-300 font-semibold hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 hover:border-cyan-700 dark:hover:border-cyan-300/50 transition-colors shadow-[0_0_10px_rgba(0,255,255,0.2)] dark:shadow-[0_0_10px_rgba(0,255,255,0.2)]"
           >
             Log in to Spotify
           </button>
@@ -156,7 +171,7 @@ export const Spotify: React.FC<ComponentInterface> = () => {
       ) : (
         <>
           {/* Album Art */}
-          <div className="w-full aspect-square rounded-xl overflow-hidden mb-3">
+          <div className={`w-full aspect-square rounded-xl overflow-hidden ${isSmall ? "mb-2" : "mb-3"} border border-cyan-400/30 dark:border-cyan-200/10 shadow-[0_0_15px_rgba(0,255,255,0.1)] dark:shadow-[0_0_15px_rgba(0,255,255,0.1)]`}>
             {data?.item?.album?.images?.[0]?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -165,43 +180,43 @@ export const Spotify: React.FC<ComponentInterface> = () => {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-neutral-800" />
+              <div className="w-full h-full bg-neutral-200/50 dark:bg-neutral-800/50" />
             )}
           </div>
 
           {/* Track Info */}
           <div className="flex flex-col">
-            <span className="text-sm font-semibold truncate">
+            <span className={`${isSmall ? "text-xs" : "text-sm"} font-semibold truncate text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_4px_rgba(0,255,255,0.4)] dark:drop-shadow-[0_0_4px_rgba(0,255,255,0.4)]`}>
               {loading ? "Loading..." : data?.item?.name ?? "Not Playing"}
             </span>
-            <span className="text-xs text-gray-400 truncate">
+            <span className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/80 dark:text-cyan-300/60 truncate mt-1`}>
               {data?.item?.artists?.map((a) => a.name).join(", ") ?? ""}
             </span>
           </div>
 
           {/* Error Message */}
           {error && (
-            <div className="mt-2 text-xs text-red-400 truncate">{error}</div>
+            <div className={`mt-2 ${isSmall ? "text-[10px]" : "text-xs"} text-red-400/80 truncate`}>{error}</div>
           )}
 
           {/* Player Controls */}
-          <div className="flex items-center justify-between mt-3">
+          <div className={`flex items-center justify-between ${isSmall ? "mt-2" : "mt-3"}`}>
             <button
-              className="text-gray-400 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="text-cyan-700/70 dark:text-cyan-300/60 hover:text-cyan-800 dark:hover:text-cyan-300 transition disabled:opacity-50 disabled:cursor-not-allowed hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)]"
               onClick={() => handleControl("previous")}
               disabled={actionLoading !== null}
             >
               ⏮
             </button>
             <button
-              className="bg-green-500 hover:bg-green-400 text-black rounded-full w-8 h-8 flex items-center justify-center text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-cyan-500/30 dark:bg-cyan-500/20 border border-cyan-600/50 dark:border-cyan-300/30 hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 hover:border-cyan-700 dark:hover:border-cyan-300/50 text-cyan-900 dark:text-cyan-300 rounded-full w-8 h-8 flex items-center justify-center text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-[0_0_10px_rgba(0,255,255,0.2)] dark:shadow-[0_0_10px_rgba(0,255,255,0.2)]"
               onClick={() => handleControl(mainAction)}
               disabled={actionLoading !== null}
             >
               {actionLoading === mainAction ? "…" : mainIcon}
             </button>
             <button
-              className="text-gray-400 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="text-cyan-700/70 dark:text-cyan-300/60 hover:text-cyan-800 dark:hover:text-cyan-300 transition disabled:opacity-50 disabled:cursor-not-allowed hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)]"
               onClick={() => handleControl("next")}
               disabled={actionLoading !== null}
             >

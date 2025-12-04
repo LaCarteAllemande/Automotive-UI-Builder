@@ -162,9 +162,20 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
       .join(" ");
   };
 
+  const isSmall = span?.height === 1;
+
   return (
     <div
-      className="h-full p-3 rounded-xl bg-gradient-to-b from-black to-sky-950 text-white shadow-lg select-none relative group"
+      className={`
+        h-full w-full rounded-2xl
+        flex flex-col
+        border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30
+        shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10
+        bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black
+        text-cyan-700 dark:text-cyan-300
+        select-none relative group
+        ${isSmall ? "p-3" : "p-4"}
+      `}
       aria-label="Weather Component"
       style={{
         gridColumnEnd: span ? `span ${span.width}` : undefined,
@@ -173,13 +184,17 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
     >
       <div className="flex flex-col h-full">
         {/* header */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="text-sm font-semibold">Weather</div>
+        <div className={`flex items-center justify-between ${isSmall ? "mb-1" : "mb-2"}`}>
+          <div className={`${isSmall ? "text-xs" : "text-sm"} font-semibold text-cyan-800 dark:text-cyan-300 tracking-wider`}>
+            WEATHER
+          </div>
           {weatherData && (
-            <div className="text-xs opacity-90">{weatherData.temp}°C</div>
+            <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-800/90 dark:text-cyan-300/80 font-[Digital-7] tracking-wider`}>
+              {weatherData.temp}°C
+            </div>
           )}
           {loading && (
-            <div className="text-xs opacity-90">Loading...</div>
+            <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/70 dark:text-cyan-300/60`}>Loading...</div>
           )}
         </div>
 
@@ -187,27 +202,27 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
         <div className="flex-1 flex flex-col justify-center items-center">
           {loading ? (
             <div className="text-center">
-              <div className="text-sm text-sky-200">Loading weather...</div>
+              <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/70 dark:text-cyan-300/60`}>Loading weather...</div>
             </div>
           ) : error ? (
             <div className="text-center">
-              <div className="text-sm text-red-300">Error</div>
-              <div className="text-xs text-red-200 mt-1">{error}</div>
+              <div className={`${isSmall ? "text-xs" : "text-sm"} text-red-600/90 dark:text-red-400/80`}>Error</div>
+              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-red-600/70 dark:text-red-400/60 mt-1`}>{error}</div>
             </div>
           ) : weatherData ? (
             <>
               {/* Weather icon */}
-              <div className="mb-2">
+              <div className={isSmall ? "mb-1" : "mb-2"}>
                 {getWeatherIcon(weatherData.icon)}
               </div>
 
               {/* Condition */}
-              <div className="text-xs text-sky-200 mb-2">
+              <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-800/90 dark:text-cyan-300/80 mb-2 tracking-wider`}>
                 {formatCondition(weatherData.description)}
               </div>
 
               {/* Location */}
-              <div className="text-xs text-sky-300 opacity-80">
+              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/80 dark:text-cyan-300/60`}>
                 {weatherData.city}, {weatherData.country}
               </div>
             </>
@@ -215,25 +230,25 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
         </div>
 
         {/* footer stats */}
-        {weatherData && (
-          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        {weatherData && !isSmall && (
+          <div className={`mt-3 grid grid-cols-2 gap-2 ${isSmall ? "text-[10px]" : "text-xs"}`}>
             <div className="flex flex-col">
-              <span className="opacity-80">Condition</span>
-              <span className="font-medium text-sm">{formatCondition(weatherData.condition)}</span>
+              <span className="text-cyan-700/70 dark:text-cyan-300/60">Condition</span>
+              <span className={`font-medium ${isSmall ? "text-xs" : "text-sm"} text-cyan-800 dark:text-cyan-300`}>{formatCondition(weatherData.condition)}</span>
             </div>
             <div className="flex flex-col text-right">
-              <span className="opacity-80">Humidity</span>
-              <span className="font-medium text-sm">{weatherData.humidity}%</span>
+              <span className="text-cyan-700/70 dark:text-cyan-300/60">Humidity</span>
+              <span className={`font-medium ${isSmall ? "text-xs" : "text-sm"} text-cyan-800 dark:text-cyan-300 font-[Digital-7]`}>{weatherData.humidity}%</span>
             </div>
 
-            <div className="col-span-2 mt-1 flex items-center justify-between text-xs opacity-95">
+            <div className="col-span-2 mt-1 flex items-center justify-between text-cyan-800/90 dark:text-cyan-300/80">
               <div className="flex items-center gap-2">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 12h3l3 9 4-18 3 9h4" />
                 </svg>
                 <span>Wind</span>
               </div>
-              <div className="font-medium">{weatherData.windSpeed} km/h</div>
+              <div className="font-medium font-[Digital-7]">{weatherData.windSpeed} km/h</div>
             </div>
           </div>
         )}
