@@ -64,7 +64,7 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
             e.stopPropagation(); // Prevent interfering with drag
             onRemove();
           }}
-          className="z-100 absolute top-2 right-2 p-1 rounded-sm border-1 border-white/75 opacity-0 text-white delay-400 group-hover:opacity-100 transition-opacity  hover:bg-gray-100/25"
+          className="z-100 absolute top-2 right-2 p-1 rounded-sm border-1 border-white/75 opacity-0 text-white delay-400 group-hover:opacity-100 transition-opacity bg-black hover:border-white transition-all "
         >
           <X size={16} />
         </button>

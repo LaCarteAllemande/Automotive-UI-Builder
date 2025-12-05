@@ -1,11 +1,10 @@
 "use client";
-import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent } from "@dnd-kit/core";
-import { useState, useEffect } from "react";
+import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent,MouseSensor,TouchSensor } from "@dnd-kit/core";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Grid from "./components/Grid/Grid";
 import Palette from "./components/Palette/Palette";
 import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
-import ClientOnly from "./components/ClientOnly";
 import { ComponentData } from "./components/models/ComponentData";
 import { SaveButton } from "./components/SaveButton";
 
@@ -13,14 +12,27 @@ const NB_ROWS = 3;
 const NB_COLS = 7;
 
 export default function Home() {
-  // Configure sensors with better control
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [bottomHeight, setBottomHeight] = useState(0);
+  const [activeItem, setActiveItem] = useState<ComponentData | null>(null);
+  const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
+  const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
+  const [isClusterMode, setClusterMode] = useState(false);
+  const [isPaletteVisible, setPaletteVisible] = useState(true);
+  const [showCells, setShowCells] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dndKey, setDndKey] = useState(0);
+  const [paletteItems, setPaletteItems] = useState([]);
+
+  const paletteHeight = isPaletteVisible ? bottomHeight : 0;
+  
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8, // Require 8px movement before drag starts
-      },
-    })
-  );
+      useSensor(PointerSensor, {
+        activationConstraint: {
+          distance: 8,
+        },
+      })
+    );
 
   const [grid, setGrid] = useState<Cell[][]>(
     Array.from({ length: NB_ROWS }, (_, rowIndex) =>
@@ -33,16 +45,16 @@ export default function Home() {
     )
   );
 
-  const [activeItem, setActiveItem] = useState<ComponentData | null>(null);
-  const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
-  const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
-  const [isClusterMode, setClusterMode] = useState(false);
-  const [isPaletteVisible, setPaletteVisible] = useState(true);
-  const [showCells, setShowCells] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dndKey, setDndKey] = useState(0);
-  const [paletteItems, setPaletteItems] = useState([]);
 
+
+
+  useEffect(() => {
+    if (bottomRef.current) {
+      const height = bottomRef.current.getBoundingClientRect().height;
+      setBottomHeight(height);
+      console.log("Bottom div height:", height);
+    }
+  }, []);
 
 
   const resetDragState = () => {
@@ -189,7 +201,6 @@ export default function Home() {
           if (r < NB_ROWS && c < NB_COLS) {
             if ((r != row || c != col) && newGrid[r][c]) {
               newGrid[r][c].state = CellState.Disable;
-              console.log(r,c, "disabled ")
             }
           }
 
@@ -351,204 +362,100 @@ export default function Home() {
           }
         }
       }
-      console.log('grid ate rrelaocation', newGrid)
       console.log('Component relocated successfully');
       return newGrid;
     });
   };
 
   return (
-    <div className="flex items-center justify-items-center h-screen overflow-hidden">
-      {/* Debug panel removed per requirements */}
-
-      <ClientOnly
-        fallback={
-          <main className="h-screen w-full flex flex-col">
-            {/* GRID AREA */}
-            <div
-              className={`flex items-center
-                transition-[max-height] duration-500 ease-in-out min-h-[720px] h-full
-                min-w-[1920px]
-                ${!isClusterMode && !isPaletteVisible ? "max-h-[1080px]" : "max-h-[720px]"}`}
-            >
-              <Grid
-                rows={3}
-                cols={7}
-                grid={grid}
-                highlightCells={highlightCells}
-                invalidCells={invalidCells}
-                showCells={showCells}
-                onRemoveComponent={handleRemoveComponent}
-              />
-            </div>
-            {/* Palette with smooth slide animation */}
-            {!isClusterMode && (
-              <div
-                className={`absolute top-[720px] w-full bottom-0 border-t border-white flex flex-col flex-grow transition-all duration-500 ease-in-out ${isPaletteVisible ? "translate-y-0" : "translate-y-full"
-                  }`}
-              >
-                <div className="absolute bottom-full z-100 flex items-center justify-center w-full">
-                  {!isClusterMode && (
-                    <button
-                      onClick={() => setPaletteVisible((prev) => !prev)}
-                      className="bottom-2 z-50 border border-gray-300 
-                 w-24 h-8 flex items-center justify-center rounded-md 
-                 shadow-md hover:bg-white/5 transition-all duration-300"
-                    >
-                      <svg
-                        className={`w-6 h-6 transition-transform duration-300 ${isPaletteVisible ? "rotate-180" : "rotate-0"
-                          }`}
-                        fill="none"
-                        stroke="white"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-
-                <Palette components={paletteItems} />
-              </div>
-            )}
-          </main>
+    <DndContext
+      key={dndKey}
+      sensors={sensors}
+      onDragStart={(event) => {
+        setIsDragging(true);
+        setHighlightCells([]);
+        setInvalidCells([]);
+  
+        const foundItem = paletteItems.find(i => i.id === event.active.id);
+        if (foundItem) {
+          setActiveItem(foundItem);
+          setShowCells(true);
         }
-      >
-        <DndContext
-          key={dndKey}
-          sensors={sensors}
-          onDragStart={(event) => {
-            console.log('=== DRAG START ===');
-            console.log('Active:', event.active.id);
-
-            // Check if drag state is stuck from previous operation
-            if (isDragging) {
-              forceResetDragState();
-              // Small delay to let the reset complete
-              setTimeout(() => {
-              }, 50);
-              return;
-            }
-
-            // Reset previous state
-            setActiveItem(null);
-            setHighlightCells([]);
-            setInvalidCells([]);
-
-            // Set dragging state
-            setIsDragging(true);
-
-            // Check if it's a new component from palette
-            const item = paletteItems.find((i) => i.id === event.active.id);
-            if (item) {
-              setActiveItem(item);
-              setShowCells(true);
+      }}
+      onDragMove={handleHover}
+      onDragEnd={(event) => {
+        try {
+          const { active, over } = event;
+          if (over) {
+            const { row, col } = over.data.current;
+            if (!activeItem) {
+              const { fromRow, fromCol, cell } = active.data.current;
+              handleRelocateComponent(fromRow, fromCol, row, col, cell);
             } else {
-              setIsDragging(false);
+              handleDrop(activeItem, row, col);
             }
-          }}
-          onDragMove={handleHover}
-          onDragEnd={(event) => {
-            console.log('=== DRAG END ===');
-            console.log(grid)
-            try {
-              const { active, over } = event;
-
-              if (!over) {
-                console.log('✗ No drop target');
-              } else {
-                const { row, col } = over.data.current;
-
-                // Check if it's a new component from palette or existing component being relocated
-                if (!activeItem) {
-
-                  const {fromRow, fromCol, cell} = active.data.current;
-                  console.log('✓ Relocating component:', active.data.current.fromRow, active.data.current.fromCol, '→', row, col);
-                  handleRelocateComponent(fromRow, fromCol, row, col, cell);
-                } else if (activeItem) {
-                  handleDrop(activeItem, row, col);
-                } else {
-                }
-              }
-            } catch {
-              forceResetDragState();
-            } finally {
-              // Always reset state
-              setIsDragging(false);
-              setShowCells(false);
-              setActiveItem(null);
-              setHighlightCells([]);
-              setInvalidCells([]);
-            }
-          }}
-          onDragCancel={() => {
-            // Reset all state
-            setIsDragging(false);
-            setShowCells(false);
-            setActiveItem(null);
-            setHighlightCells([]);
-            setInvalidCells([]);
-          }}
+          }
+        } finally {
+          resetDragState();
+        }
+      }}
+      onDragCancel={resetDragState}
+    >
+      <main className="h-screen w-full flex flex-col overflow-hidden bg-[#0a0a0a]">
+  
+        {/* GRID */}
+        <div
+          className={`flex  items-center  min-h-[720px] min-w-[1920px] max-h-[1080px] transition-[height] duration-500 ease-in-out
+          `}
+          style={{ height: `calc(100% - ${paletteHeight}px)` }}
         >
-          <main className="h-screen w-full flex flex-col  ">
-            {/* GRID AREA */}
-            <div
-              className={`flex  items-center
-    transition-[max-height] duration-500 ease-in-out  min-h-[720px] h-full
-    min-w-[1920px]
-    ${!isClusterMode && !isPaletteVisible ? "max-h-[1080px]" : "max-h-[720px] "}`}
-
-            >
-              <Grid
-                rows={3}
-                cols={7}
-                grid={grid}
-                highlightCells={highlightCells}
-                invalidCells={invalidCells}
-                showCells={showCells}
-                onRemoveComponent={handleRemoveComponent}
-              />
-            </div>
-            {/* Palette with smooth slide animation */}
-            {isPaletteVisible ? <SaveButton  grid={grid}/> : "" }
-            {!isClusterMode && (
-              <div
-                className={`absolute top-[720px]  w-full bottom-0 border-t border-white flex flex-col flex-grow  transition-all duration-500 ease-in-out ${isPaletteVisible ? " translate-y-0  " : " translate-y-full "
-                  }`}
+          <Grid
+            rows={NB_ROWS}
+            cols={NB_COLS}
+            grid={grid}
+            highlightCells={highlightCells}
+            invalidCells={invalidCells}
+            showCells={showCells}
+            onRemoveComponent={handleRemoveComponent}
+          />
+        </div>
+  
+        {/* SAVE */}
+        {isPaletteVisible && <SaveButton grid={grid} />}
+  
+        {/* PALETTE AREA */}
+        {!isClusterMode && (
+          <div ref={bottomRef}
+            className={`
+              w-full transition-all duration-500 ease-in-out absolute bottom-0 
+              ${isPaletteVisible ? "translate-y-0" : "translate-y-full"}
+            `}
+          >
+            <div  className="absolute bottom-full flex justify-center w-full">
+              <button
+                onClick={() => setPaletteVisible(prev => !prev)}
+                className="bottom-2 border border-gray-300/60 w-24 h-8 rounded-md transition-all duration-300  flex items-center justify-center"
               >
-                <div className="absolute bottom-full z-100 flex items-center justify-center w-full">
-                  {!isClusterMode && (
-                    <button
-                      onClick={() => setPaletteVisible((prev) => !prev)}
-                      className="bottom-2 z-50 border border-gray-300 
-                 w-24 h-8 flex items-center justify-center rounded-md 
-                 shadow-md hover:bg-white/5 transition-all duration-300"
-                    >
-                      <svg
-                        className={`w-6 h-6 transition-transform duration-300 ${isPaletteVisible ? "rotate-180" : "rotate-0"
-                          }`}
-                        fill="none"
-                        stroke="white"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-
-                <Palette components={paletteItems} />
-                
-                
-              </div>
-            )}
-          </main>
-        </DndContext>
-      </ClientOnly>
-    </div>
+                <svg
+                  className={`w-6 h-6 transition-transform duration-300 ${isPaletteVisible ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+  
+            <Palette  components={paletteItems} />
+          </div>
+        )}
+      </main>
+    </DndContext>
   );
+
+  
 
   function getCellsForPlacement(
     row: number,
