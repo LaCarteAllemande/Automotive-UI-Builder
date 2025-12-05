@@ -1,16 +1,9 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { SpotifyItem } from "./Items/SpotifyItem";
-import { MeteorologicalItem } from "./Items/MeteorologicalItem";
-import { NavigationItem } from "./Items/NavigationItem";
-import { ClockItem } from "./Items/ClockItem";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 import {getPaletteItem} from "../../utils/ItemRegistery"
-
-import { ItemInterface } from "../models/ItemInterface";
-
 
 interface PaletteProps {
   components: ComponentData[];
@@ -72,57 +65,10 @@ export default function Palette({ components }: PaletteProps) {
 
 
   return (
-    <div className="relative w-full h-full flex justify-center items-center bg-gray-900/50 backdrop-blur-sm border-t border-gray-700">
-      {/* Navigation arrows */}
-      <button
-        onClick={() => scroll("left")}
-        disabled={!canScrollLeft}
-        aria-label="Scroll left"
-        className={`absolute left-4 top-1/2 z-20 -translate-y-1/2 p-2 rounded-full transition-all ${
-          canScrollLeft
-            ? "text-white hover:bg-white/10 bg-white/5"
-            : "text-gray-500 cursor-not-allowed"
-        }`}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-
-      <button
-        onClick={() => scroll("right")}
-        disabled={!canScrollRight}
-        aria-label="Scroll right"
-        className={`absolute right-4 top-1/2 z-20 -translate-y-1/2 p-2 rounded-full transition-all ${
-          canScrollRight
-            ? "text-white hover:bg-white/10 bg-white/5"
-            : "text-gray-500 cursor-not-allowed"
-        }`}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-      </button>
-
-      {/* Carousel */}
+    <div className="relative py-3 w-full h-full flex justify-center items-center bg-gray-900/50 backdrop-blur-sm border-t border-gray-300/60">
       <div
-        ref={carouselRef}
         // px-20 ?
-        className="flex items-center  h-full justify-around gap-6 px-40  w-full snap-x snap-mandatory scroll-smooth  scrollbar-hide"
+        className="flex items-center  h-full justify-center gap-12 px-10  w-full "
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",

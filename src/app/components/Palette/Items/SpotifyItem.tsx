@@ -5,8 +5,8 @@ import { ItemInterface } from "../../models/ItemInterface";
 export const SpotifyItem: React.FC<ItemInterface> = ({
 }) => (
 
-<div className="w-35 h- flex flex-col items-center justify-center cursor-pointer aspect-square rounded-xl bg-[#121212] text-white px-3 py-2 shadow-md border border-white/10">
-  <SiSpotify className="flex-1 w-full h-full object-contain m-8" />
+<div className=" w-full h-full flex flex-col items-center justify-center cursor-pointer aspect-square rounded-xl bg-black/20 text-white px-3 py-2 shadow-md ">
+  <SiSpotify className="text-5xl  object-contain m-4" />
 
 </div>
 

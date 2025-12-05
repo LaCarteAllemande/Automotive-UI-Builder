@@ -4,7 +4,7 @@ import { ItemInterface } from "../../models/ItemInterface";
 
 
 export const FuelGaugeItem: React.FC<ItemInterface> = ({ }) => {
-    const sizePx = 140 ;
+    const sizePx = 110 ;
     const radius = sizePx / 2;
 
     const majorTicks = 5;
@@ -55,8 +55,8 @@ export const FuelGaugeItem: React.FC<ItemInterface> = ({ }) => {
                     style={{
                         position: "absolute",
                         left: "50%",
-                        bottom: 8,
-                        width: 2.5,
+                        bottom: 4,
+                        width: 2,
                         height: radius * 0.8,
                         background: "rgba(0,50,200,0.9)", // deep blue needle
                         transformOrigin: "bottom center",
@@ -74,8 +74,8 @@ export const FuelGaugeItem: React.FC<ItemInterface> = ({ }) => {
                         left: "50%",
                         bottom: 0,
                         transform: "translateX(-50%) translateY(0)",
-                        width: 12,
-                        height: 12,
+                        width: 8,
+                        height: 8,
                         borderRadius: "50%",
                         background: "rgba(0,50,200,1)",
                         boxShadow: "0 0 10px rgba(0,50,200,0.8)",

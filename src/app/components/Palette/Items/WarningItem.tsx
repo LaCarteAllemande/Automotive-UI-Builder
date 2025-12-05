@@ -4,10 +4,10 @@ import { AlertTriangle } from "lucide-react";
 
 export const WarningItem: React.FC<ItemInterface> = ({  }) => {
     return (
-        <div className="flex w-full items-center justify-between" >
-            <div className="flex gap-2 items-center text-red-500 ">
-                <AlertTriangle size={22} className="animate-pulse" />
-                <span className="font-semibold tracking-wider">SYSTEM WARNINGS</span>
+        <div className="flex w-full  " >
+            <div className="flex items-center justify-center w-full gap-2  text-red-500  ">
+                <AlertTriangle size={32} className="animate-pulse" />
+
             </div>
       </div>
   );
