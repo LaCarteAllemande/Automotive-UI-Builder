@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ItemInterface } from "../../models/ItemInterface";
 
 export const TemperatureItem: React.FC<ItemInterface> = ({ }) => {

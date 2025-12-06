@@ -1,12 +1,14 @@
 "use client";
-import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent,MouseSensor,TouchSensor } from "@dnd-kit/core";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent, MouseSensor, TouchSensor } from "@dnd-kit/core";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Grid from "./components/Grid/Grid";
 import Palette from "./components/Palette/Palette";
 import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
 import { ComponentData } from "./components/models/ComponentData";
 import { SaveButton } from "./components/SaveButton";
+import { ImportButton } from "./components/ImportButton";
+import { LayoutModal } from "./components/LayoutModal";
 
 const NB_ROWS = 3;
 const NB_COLS = 7;
@@ -23,16 +25,17 @@ export default function Home() {
   const [isDragging, setIsDragging] = useState(false);
   const [dndKey, setDndKey] = useState(0);
   const [paletteItems, setPaletteItems] = useState([]);
+  const [showModal, setShowModal] = useState(false);
 
   const paletteHeight = isPaletteVisible ? bottomHeight : 0;
-  
+
   const sensors = useSensors(
-      useSensor(PointerSensor, {
-        activationConstraint: {
-          distance: 8,
-        },
-      })
-    );
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
 
   const [grid, setGrid] = useState<Cell[][]>(
     Array.from({ length: NB_ROWS }, (_, rowIndex) =>
@@ -45,17 +48,18 @@ export default function Home() {
     )
   );
 
-
-
-
+  // Detect bottom height
   useEffect(() => {
-    if (bottomRef.current) {
-      const height = bottomRef.current.getBoundingClientRect().height;
-      setBottomHeight(height);
-      console.log("Bottom div height:", height);
-    }
-  }, []);
+    const timeout = setTimeout(() => {
+      if (bottomRef.current) {
+        const height = bottomRef.current.getBoundingClientRect().height;
+        setBottomHeight(height);
+        console.log("Bottom div height after timeout:", height);
+      }
+    }, 150);
 
+    return () => clearTimeout(timeout);
+  }, []);
 
   const resetDragState = () => {
     setActiveItem(null);
@@ -194,7 +198,7 @@ export default function Home() {
       const newGrid = prevGrid.map((r) => [...r]);
       if (newGrid[row]?.[col]?.state === CellState.Occupied) return newGrid;
       newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
-      console.log(row,col, "disabled ")
+      console.log(row, col, "disabled ")
       for (let r = row; r < row + component.height; r++) {
         for (let c = col; c < col + component.width; c++) {
           // before doing anything else we check if we are not exceed the grid
@@ -209,7 +213,7 @@ export default function Home() {
       component.inUse = true
       return newGrid;
     });
-    
+
   };
 
   // HOVER
@@ -246,15 +250,14 @@ export default function Home() {
               return cell;
             })
           );
-            
+
           const paletteItem = paletteItems.find((i) => i.id === cell.id)
-          
-          const placement = getCellsForPlacement(row, col,paletteItem.maxW, paletteItem.maxH, tempGrid);
+
+          const placement = getCellsForPlacement(row, col, paletteItem.maxW, paletteItem.maxH, tempGrid);
           if (!placement) {
             setHighlightCells([]);
             setInvalidCells([{ row, col }]);
           } else {
-            console.log("placement Item", placement)
             setShowCells(true)
             setHighlightCells(placement.cells);
             setInvalidCells([]);
@@ -269,7 +272,7 @@ export default function Home() {
         } else {
           setHighlightCells(placement.cells);
           setInvalidCells([]);
-          
+
           const updatedActiveItem = activeItem
           updatedActiveItem.width = placement.width
           updatedActiveItem.height = placement.height
@@ -314,14 +317,14 @@ export default function Home() {
       }
 
       console.log('Component removed successfully');
-      
+
       const item = paletteItems.find((i) => i.id === cell.id)
       item.inUse = false
       return newGrid;
     });
   };
 
-  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number, cell:any) => {
+  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number, cell: any) => {
     console.log('Relocating component from:', fromRow, fromCol, 'to:', toRow, toCol);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
@@ -355,9 +358,7 @@ export default function Home() {
       // Disable cells that are occupied by the relocated component
       for (let r = toRow; r < toRow + cell.height; r++) {
         for (let c = toCol; c < toCol + cell.width; c++) {
-          console.log(r, c)
           if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
-            console.log(r,c, "disabled ")
             newGrid[r][c].state = CellState.Disable;
           }
         }
@@ -375,7 +376,7 @@ export default function Home() {
         setIsDragging(true);
         setHighlightCells([]);
         setInvalidCells([]);
-  
+
         const foundItem = paletteItems.find(i => i.id === event.active.id);
         if (foundItem) {
           setActiveItem(foundItem);
@@ -402,7 +403,10 @@ export default function Home() {
       onDragCancel={resetDragState}
     >
       <main className="h-screen w-full flex flex-col overflow-hidden bg-[#0a0a0a]">
-  
+      
+              { showModal && (
+                <LayoutModal setShowModal={setShowModal} setGrid={setGrid} />
+              )}
         {/* GRID */}
         <div
           className={`flex  items-center  min-h-[720px] min-w-[1920px] max-h-[1080px] transition-[height] duration-500 ease-in-out
@@ -419,10 +423,9 @@ export default function Home() {
             onRemoveComponent={handleRemoveComponent}
           />
         </div>
-  
-        {/* SAVE */}
-        {isPaletteVisible && <SaveButton grid={grid} />}
-  
+
+
+
         {/* PALETTE AREA */}
         {!isClusterMode && (
           <div ref={bottomRef}
@@ -431,7 +434,7 @@ export default function Home() {
               ${isPaletteVisible ? "translate-y-0" : "translate-y-full"}
             `}
           >
-            <div  className="absolute bottom-full flex justify-center w-full">
+            <div className="absolute bottom-full flex justify-center w-full">
               <button
                 onClick={() => setPaletteVisible(prev => !prev)}
                 className="bottom-2 border border-gray-300/60 w-24 h-8 rounded-md transition-all duration-300  flex items-center justify-center"
@@ -447,15 +450,24 @@ export default function Home() {
                 </svg>
               </button>
             </div>
-  
-            <Palette  components={paletteItems} />
+
+            <Palette components={paletteItems} />
+            {/* SAVE */}
+            <div className="   gap-2   absolute bottom-1 right-1  z-100
+      flex items-center justify-center 
+      p-4">
+              <SaveButton grid={grid} />
+              <ImportButton setShowModal={setShowModal}/>
+              
+            </div>
+
           </div>
         )}
       </main>
     </DndContext>
   );
 
-  
+
 
   function getCellsForPlacement(
     row: number,
@@ -465,31 +477,30 @@ export default function Home() {
     gridToCheck?: Cell[][]
   ) {
     const checkGrid = gridToCheck || grid;
-  
+
     // Try all dimension combinations from largest → smallest
     let possibleSizes: { w: number; h: number }[] = [];
-  
+
     for (let h = reqHeight; h >= 1; h--) {
       for (let w = reqWidth; w >= 1; w--) {
         possibleSizes.push({ w, h });
       }
     }
     possibleSizes = possibleSizes.flatMap(({ w, h }) =>
-  w === h ? [{ w, h }] : [{ w, h }, { w: h, h: w }]
-);  
-    console.log(possibleSizes)
+      w === h ? [{ w, h }] : [{ w, h }, { w: h, h: w }]
+    );
     // Try to fit the largest valid rectangle first
     for (const size of possibleSizes) {
       const { w, h } = size;
       let valid = true;
       const cells: { row: number; col: number }[] = [];
-  
+
       for (let r = row; r < row + h; r++) {
         for (let c = col; c < col + w; c++) {
-          if(row + h > NB_ROWS || col + w > NB_COLS){  valid = false; break; }
+          if (row + h > NB_ROWS || col + w > NB_COLS) { valid = false; break; }
           const cell = checkGrid[r][c];
           if (!cell) { valid = false; break; }
-  
+
           if (cell.state === CellState.Disable || cell.state === CellState.Occupied) {
             valid = false;
             break;
@@ -498,7 +509,7 @@ export default function Home() {
         }
         if (!valid) break;
       }
-  
+
       if (valid) {
         // Return the largest rectangle that actually fits
         return {
@@ -508,7 +519,7 @@ export default function Home() {
         };
       }
     }
-  
+
     return null; // no placement possible
   }
 }  
