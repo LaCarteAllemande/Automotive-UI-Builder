@@ -1,5 +1,5 @@
 "use client";
-import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent, MouseSensor, TouchSensor } from "@dnd-kit/core";
+import { DndContext, DragEndEvent, PointerSensor, useSensor, useSensors, DragMoveEvent, MouseSensor, TouchSensor } from "@dnd-kit/core";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Grid from "./components/Grid/Grid";
 import Palette from "./components/Palette/Palette";
@@ -9,6 +9,9 @@ import { ComponentData } from "./components/models/ComponentData";
 import { SaveButton } from "./components/SaveButton";
 import { ImportButton } from "./components/ImportButton";
 import { LayoutModal } from "./components/LayoutModal";
+import { DroppableData } from "./components/Grid/GridCell";
+import { DraggableData } from "./components/Grid/ComponentContainer";
+import { DragStartEvent } from "../../node_modules/@dnd-kit/core/dist/index";
 
 const NB_ROWS = 3;
 const NB_COLS = 7;
@@ -24,7 +27,7 @@ export default function Home() {
   const [showCells, setShowCells] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dndKey, setDndKey] = useState(0);
-  const [paletteItems, setPaletteItems] = useState([]);
+  const [paletteItems, setPaletteItems] = useState<ComponentData[]>([]);
   const [showModal, setShowModal] = useState(false);
 
   const paletteHeight = isPaletteVisible ? bottomHeight : 0;
@@ -60,6 +63,20 @@ export default function Home() {
 
     return () => clearTimeout(timeout);
   }, []);
+
+  /* updates the grid AND the palette so components can be used only once in the layout */
+  function updateLayout(grid : Cell[][]) {
+    setGrid(grid)
+    setPaletteItems(prev =>
+      prev.map(item => ({
+        ...item,
+        inUse: grid.some(row => row.some(cell => cell?.id === item.id))
+      }))
+    );
+  }
+  useEffect(() => {
+
+  }, [grid]);
 
   const resetDragState = () => {
     setActiveItem(null);
@@ -155,7 +172,7 @@ export default function Home() {
     fetch("/items.json")
       .then((res) => res.json())
       .then((data) => {
-        const items = data.map(item => ({
+        const items = data.map((item: ComponentData) => ({
           ...item,
           inUse: false,   // add default value
         }));
@@ -196,7 +213,7 @@ export default function Home() {
     console.log("DROP", component.id, component.width, component.height, activeItem)
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
-      if (newGrid[row]?.[col]?.state === CellState.Occupied) return newGrid;
+      if (newGrid[row]![col]!.state === CellState.Occupied) return newGrid;
       newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
       console.log(row, col, "disabled ")
       for (let r = row; r < row + component.height; r++) {
@@ -204,7 +221,7 @@ export default function Home() {
           // before doing anything else we check if we are not exceed the grid
           if (r < NB_ROWS && c < NB_COLS) {
             if ((r != row || c != col) && newGrid[r][c]) {
-              newGrid[r][c].state = CellState.Disable;
+              newGrid[r]![c]!.state = CellState.Disable;
             }
           }
 
@@ -225,21 +242,25 @@ export default function Home() {
         setInvalidCells([]);
         return;
       }
-      const { row, col } = over.data.current;
+      const data = over.data.current as DroppableData;
+
+      const { row, col } = data;
       // Check if it's a new component from palette or existing component being relocated
       if (!activeItem) {
         // Handle hovering for existing component relocation
-        const fromRow = active.data.current.fromRow;
-        const fromCol = active.data.current.fromCol;
-        const cell = active.data.current.cell
+        const data = active.data.current as DraggableData;
+        if (!data) {return}
+        const fromRow = data.fromRow!;
+        const fromCol = data.fromCol!;
+        const cell = data.cell!;
 
         if (cell.state === CellState.Occupied) {
           // Create a temporary grid with the component removed to check placement
           const tempGrid = grid.map((gridRow, r) =>
             gridRow.map((cell, c) => {
               // Check if this cell is part of the component being moved
-              if (r >= fromRow && r < fromRow + cell.height &&
-                c >= fromCol && c < fromCol + cell.width) {
+              if (r >= fromRow && r < fromRow + cell!.height &&
+                c >= fromCol && c < fromCol + cell!.width) {
                 return {
                   id: `${r}-${c}`,
                   width: 1,
@@ -252,7 +273,7 @@ export default function Home() {
           );
 
           const paletteItem = paletteItems.find((i) => i.id === cell.id)
-
+          if (!paletteItem) {return}
           const placement = getCellsForPlacement(row, col, paletteItem.maxW, paletteItem.maxH, tempGrid);
           if (!placement) {
             setHighlightCells([]);
@@ -319,12 +340,14 @@ export default function Home() {
       console.log('Component removed successfully');
 
       const item = paletteItems.find((i) => i.id === cell.id)
+      if (!item) {return newGrid}
       item.inUse = false
       return newGrid;
     });
   };
 
-  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number, cell: any) => {
+  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number, cell: Cell) => {
+    if (!cell){return}
     console.log('Relocating component from:', fromRow, fromCol, 'to:', toRow, toCol);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
@@ -346,6 +369,7 @@ export default function Home() {
       // NOW check if the new position is valid (after removing the component)
       // Pass the modified newGrid so it checks against the cleared state
       const paletteItem = paletteItems.find((i) => i.id === cell.id)
+      if (!paletteItem) { return prevGrid}
       const placement = getCellsForPlacement(toRow, toCol, paletteItem.maxW, paletteItem.maxH, newGrid);
       console.log("placement Item 2", placement)
       if (!placement) {
@@ -359,7 +383,7 @@ export default function Home() {
       for (let r = toRow; r < toRow + cell.height; r++) {
         for (let c = toCol; c < toCol + cell.width; c++) {
           if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
-            newGrid[r][c].state = CellState.Disable;
+            newGrid[r]![c]!.state = CellState.Disable;
           }
         }
       }
@@ -372,7 +396,7 @@ export default function Home() {
     <DndContext
       key={dndKey}
       sensors={sensors}
-      onDragStart={(event) => {
+      onDragStart={(event: DragStartEvent) => {
         setIsDragging(true);
         setHighlightCells([]);
         setInvalidCells([]);
@@ -384,13 +408,19 @@ export default function Home() {
         }
       }}
       onDragMove={handleHover}
-      onDragEnd={(event) => {
+      onDragEnd={(event: DragEndEvent) => {
         try {
           const { active, over } = event;
           if (over) {
-            const { row, col } = over.data.current;
+            const data = over.data.current as DroppableData;
+
+            const { row, col } = data;
             if (!activeItem) {
-              const { fromRow, fromCol, cell } = active.data.current;
+              const data = active.data.current as DraggableData;
+              if (!data) {return}
+              const fromRow = data.fromRow!;
+              const fromCol = data.fromCol!;
+              const cell = data.cell!;
               handleRelocateComponent(fromRow, fromCol, row, col, cell);
             } else {
               handleDrop(activeItem, row, col);
@@ -405,7 +435,7 @@ export default function Home() {
       <main className="h-screen w-full flex flex-col overflow-hidden bg-[#0a0a0a]">
       
               { showModal && (
-                <LayoutModal setShowModal={setShowModal} setGrid={setGrid} />
+                <LayoutModal setShowModal={setShowModal} setGrid={updateLayout} />
               )}
         {/* GRID */}
         <div

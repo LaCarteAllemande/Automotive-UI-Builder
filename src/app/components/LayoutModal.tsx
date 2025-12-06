@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { Cell } from "./models/Cell";
 import { fetchSavedLayouts, loadGridById } from "../utils/DatabaseManager";
 
-interface GridSummary {
+interface GridInfo {
   id: number;
   owner_id: string;
   created_at?: string;
@@ -17,13 +17,17 @@ export const LayoutModal = ({
   setShowModal: (arg: boolean) => void;
   setGrid: (arg: Cell[][]) => void;
 }) => {
-  const [savedLayouts, setSavedLayouts] = useState<GridSummary[]>([]);
+  const [savedLayouts, setSavedLayouts] = useState<GridInfo[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const loadLayouts = async () => {
       setLoading(true);
       const layouts = await fetchSavedLayouts();
+      if (!layouts) {
+        setSavedLayouts([]);
+        return;
+    }
       setSavedLayouts(layouts);
       setLoading(false);
     };

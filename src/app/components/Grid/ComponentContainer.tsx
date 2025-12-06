@@ -5,15 +5,22 @@ import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { Cell } from "../models/Cell";
 import { X } from "lucide-react";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 interface ComponentContainerProps {
-  component: React.ComponentType<{ span: { width: number; height: number } }>;
+  component: React.ComponentType<ComponentInterface>;
   id: string;
   cell: Cell;
   row: number;
   col: number;
   span: { width: number; height: number };
   onRemove?: () => void;
+}
+
+export interface DraggableData {
+  fromRow: number,
+  fromCol: number,
+  cell : Cell
 }
 
 export const ComponentContainer: React.FC<ComponentContainerProps> = ({

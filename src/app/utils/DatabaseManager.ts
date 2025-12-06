@@ -6,20 +6,20 @@ import { CellDBRecord } from "../components/models/CellDBRecord";
 export const saveLayout = async (grid: Cell[][], gridId: string) => {
     if (!gridId) throw new Error("gridId is required to save grid");
 
-    const cellsToInsert = grid.flatMap((row, y) =>
-        row.map((cell, x) => {
-            if (!cell) return null;
-            return {
-                grid_id: gridId,
-                pos_x: x,
-                pos_y: y,
-                component_id: cell.id,
-                width: cell.width,
-                height: cell.height,
-                state: cell.state,
-            };
-        }).filter(Boolean)
-    );
+    const cellsToInsert: CellDBRecord[] = grid.flatMap((row, y) =>
+    row.map((cell, x) => {
+      if (!cell) return null;
+      return {
+        grid_id: gridId!,
+        pos_x: x,
+        pos_y: y,
+        component_id: cell.id,
+        width: cell.width,
+        height: cell.height,
+        state: cell.state,
+      };
+    }).filter((c): c is CellDBRecord => c !== null) // <- type guard
+  );
 
     if (cellsToInsert.length === 0) return [];
 
@@ -31,11 +31,16 @@ export const saveLayout = async (grid: Cell[][], gridId: string) => {
     const { error: gridError } = await supabase.from("grids").upsert(gridData);
     if (gridError) throw gridError;
 
-    const { data, error: cellError } = await supabase.from("cells").upsert(cellsToInsert, {
-        onConflict: ["grid_id", "pos_x", "pos_y"],
-    });
 
-    if (cellError) throw cellError;
+    const { data, error } = await supabase
+    .from("cells")
+    .upsert(cellsToInsert as CellDBRecord[], {
+      // onConflict can accept string[] directly
+      onConflict: ["grid_id", "pos_x", "pos_y"] as unknown as string, 
+    });
+  
+  if (error) throw error;
+  
 
     return data;
 };

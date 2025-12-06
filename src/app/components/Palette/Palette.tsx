@@ -1,6 +1,5 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
 import { ItemContainer } from "./Items/ItemContainer";
 import { ComponentData } from "../models/ComponentData";
 import {getPaletteItem} from "../../utils/ItemRegistery"
@@ -23,7 +22,7 @@ export default function Palette({ components }: PaletteProps) {
       >
         {components.map((comp, index) => {
           
-          let Comp = getPaletteItem(comp.id);
+          const Comp = getPaletteItem(comp.id);
           if (comp.inUse || !Comp){
             return}
           return (

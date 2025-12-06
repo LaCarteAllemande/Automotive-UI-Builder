@@ -1,5 +1,5 @@
 export interface CellDBRecord {
-    grid_id: number;
+    grid_id: string;
     pos_x: number;
     pos_y: number;
     component_id: string;

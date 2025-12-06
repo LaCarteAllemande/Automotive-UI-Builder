@@ -7,20 +7,20 @@ import { ComponentInterface } from "../models/ComponentInterface";
 export interface Warning {
     id: string;
     label: string;
-    severity: "low" | "medium" | "high";
+    severity: number;
   }
 
 
 export const WarningComponent: React.FC<ComponentInterface> = ({ span }) => {
     const warnings=[
-        { id: "tire", label: "Low tire pressure", severity: "medium" },
-        { id: "oil", label: "Engine oil low", severity: "high" },
+        { id: "tire", label: "Low tire pressure", severity: 2 },
+        { id: "oil", label: "Engine oil low", severity: 3 },
       ]
   const severityColor = (sev: Warning["severity"]) => {
     return {
-      low: "text-yellow-300 border-yellow-300/30 shadow-yellow-400/20",
-      medium: "text-orange-300 border-orange-300/40 shadow-orange-400/30",
-      high: "text-red-400 border-red-500/60 shadow-red-500/50",
+      1: "text-yellow-300 border-yellow-300/30 shadow-yellow-400/20",
+      2: "text-orange-300 border-orange-300/40 shadow-orange-400/30",
+      3: "text-red-400 border-red-500/60 shadow-red-500/50",
     }[sev];
   };
 
