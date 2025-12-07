@@ -1,7 +1,7 @@
 // can be useful later
 
 export interface ComponentInterface {
-  span?: {
+  span: {
     width: number;
     height: number;
   };

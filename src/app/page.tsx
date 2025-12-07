@@ -1,21 +1,41 @@
 "use client";
-import { DndContext, PointerSensor, useSensor, useSensors, DragMoveEvent } from "@dnd-kit/core";
-import { useState, useEffect } from "react";
+import { DndContext, DragEndEvent, PointerSensor, useSensor, useSensors, DragMoveEvent, MouseSensor, TouchSensor } from "@dnd-kit/core";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Grid from "./components/Grid/Grid";
 import Palette from "./components/Palette/Palette";
 import { CellState } from "./components/models/CellState";
 import { Cell } from "./components/models/Cell";
-import ClientOnly from "./components/ClientOnly";
+import { ComponentData } from "./components/models/ComponentData";
+import { SaveButton } from "./components/SaveButton";
+import { ImportButton } from "./components/ImportButton";
+import { LayoutModal } from "./components/LayoutModal";
+import { DroppableData } from "./components/Grid/GridCell";
+import { DraggableData } from "./components/Grid/ComponentContainer";
+import { DragStartEvent } from "../../node_modules/@dnd-kit/core/dist/index";
 
 const NB_ROWS = 3;
 const NB_COLS = 7;
 
 export default function Home() {
-  // Configure sensors with better control
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [bottomHeight, setBottomHeight] = useState(0);
+  const [activeItem, setActiveItem] = useState<ComponentData | null>(null);
+  const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
+  const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
+  const [isClusterMode, setClusterMode] = useState(false);
+  const [isPaletteVisible, setPaletteVisible] = useState(true);
+  const [showCells, setShowCells] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dndKey, setDndKey] = useState(0);
+  const [paletteItems, setPaletteItems] = useState<ComponentData[]>([]);
+  const [showModal, setShowModal] = useState(false);
+
+  const paletteHeight = isPaletteVisible ? bottomHeight : 0;
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 8, // Require 8px movement before drag starts
+        distance: 8,
       },
     })
   );
@@ -31,16 +51,32 @@ export default function Home() {
     )
   );
 
-  const [activeItem, setActiveItem] = useState<{ id: string; width: number; height: number } | null>(null);
-  const [highlightCells, setHighlightCells] = useState<{ row: number; col: number }[]>([]);
-  const [invalidCells, setInvalidCells] = useState<{ row: number; col: number }[]>([]);
-  const [isClusterMode, setClusterMode] = useState(false);
-  const [isPaletteVisible, setPaletteVisible] = useState(true);
-  const [showCells, setShowCells] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dndKey, setDndKey] = useState(0);
+  // Detect bottom height
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (bottomRef.current) {
+        const height = bottomRef.current.getBoundingClientRect().height;
+        setBottomHeight(height);
+        console.log("Bottom div height after timeout:", height);
+      }
+    }, 150);
 
+    return () => clearTimeout(timeout);
+  }, []);
 
+  /* updates the grid AND the palette so components can be used only once in the layout */
+  function updateLayout(grid : Cell[][]) {
+    setGrid(grid)
+    setPaletteItems(prev =>
+      prev.map(item => ({
+        ...item,
+        inUse: grid.some(row => row.some(cell => cell?.id === item.id))
+      }))
+    );
+  }
+  useEffect(() => {
+
+  }, [grid]);
 
   const resetDragState = () => {
     setActiveItem(null);
@@ -57,7 +93,7 @@ export default function Home() {
     setInvalidCells([]);
     setShowCells(false);
     setIsDragging(false);
-    
+
     // Force remount DndContext by changing its key
     setDndKey(prev => prev + 1);
   };
@@ -74,22 +110,6 @@ export default function Home() {
       delete (window as any).forceResetDragState;
     };
   }, []);
-
-  // Monitor drag state and auto-reset if stuck
-  // useEffect(() => {
-  //   let timeoutId: NodeJS.Timeout;
-    
-  //   if (isDragging) {
-  //     // If dragging for more than 5 seconds, force reset (reduced from 10)
-  //     timeoutId = setTimeout(() => {
-  //       forceResetDragState();
-  //     }, 5000);
-  //   }
-    
-  //   return () => {
-  //     if (timeoutId) clearTimeout(timeoutId);
-  //   };
-  // }, [isDragging]);
 
   // Monitor for stuck drag state on mouse interactions
   useEffect(() => {
@@ -135,26 +155,29 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const paletteItems = [
-    { id: "comp1", label: "Basic Widget", width: 1, height: 1 },
-    { id: "meteorological", label: "Weather", width: 1, height: 2 },
-    { id: "comp3", label: "Navigation", width: 2, height: 2 },
-    { id: "spotify", label: "Music Player", width: 2, height: 2 },
-    { id: "comp4", label: "Clock", width: 1, height: 1 },
-    { id: "comp5", label: "Speedometer", width: 2, height: 1 },
-    { id: "comp6", label: "Fuel Gauge", width: 3, height: 3 },
-    { id: "comp7", label: "Temperature", width: 1, height: 1 },
-  ];
+
 
   // Detect screen size
   useEffect(() => {
     const checkScreenSize = () => {
       const { innerWidth, innerHeight } = window;
-      setClusterMode(innerWidth === 1920 && innerHeight === 720);
+      setClusterMode(innerHeight <= 720);
     };
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
     return () => window.removeEventListener("resize", checkScreenSize);
+  }, []);
+
+  useEffect(() => {
+    fetch("/items.json")
+      .then((res) => res.json())
+      .then((data) => {
+        const items = data.map((item: ComponentData) => ({
+          ...item,
+          inUse: false,   // add default value
+        }));
+        setPaletteItems(items);
+      });
   }, []);
 
   // Cleanup effect to reset drag state
@@ -185,27 +208,32 @@ export default function Home() {
     };
   }, []);
 
-  const handleDrop = (component: { id: string; width: number; height: number }, row: number, col: number) => {
-    if (getCellsForPlacement(row, col, component.width, component.height).length === 0) {return}
+  // DROP
+  const handleDrop = (component: ComponentData, row: number, col: number) => {
+    console.log("DROP", component.id, component.width, component.height, activeItem)
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
-      if (newGrid[row]?.[col]?.state === CellState.Occupied) return newGrid;
+      if (newGrid[row]![col]!.state === CellState.Occupied) return newGrid;
       newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
+      console.log(row, col, "disabled ")
       for (let r = row; r < row + component.height; r++) {
         for (let c = col; c < col + component.width; c++) {
           // before doing anything else we check if we are not exceed the grid
-          if (r < NB_ROWS && c < NB_COLS){
-            if ((r != row || c != col) && newGrid[r]?.[c]) {
-              newGrid[r][c]!.state = CellState.Disable;
+          if (r < NB_ROWS && c < NB_COLS) {
+            if ((r != row || c != col) && newGrid[r][c]) {
+              newGrid[r]![c]!.state = CellState.Disable;
             }
           }
 
         }
       }
+      component.inUse = true
       return newGrid;
     });
+
   };
 
+  // HOVER
   const handleHover = (event: DragMoveEvent) => {
     try {
       const { active, over } = event;
@@ -214,25 +242,25 @@ export default function Home() {
         setInvalidCells([]);
         return;
       }
-      
-      if (!over.data.current) return;
-      const { row, col } = over.data.current;
-      
-      //if (isSpotAvailable(row, col, activeItem?.width, activeItem?.height))
+      const data = over.data.current as DroppableData;
+
+      const { row, col } = data;
       // Check if it's a new component from palette or existing component being relocated
-      if (active.data.current?.type === "existing-component") {
+      if (!activeItem) {
         // Handle hovering for existing component relocation
-        const fromRow = active.data.current.fromRow;
-        const fromCol = active.data.current.fromCol;
-        const component = grid[fromRow]?.[fromCol];
-        
-        if (component && component.state === CellState.Occupied) {
+        const data = active.data.current as DraggableData;
+        if (!data) {return}
+        const fromRow = data.fromRow!;
+        const fromCol = data.fromCol!;
+        const cell = data.cell!;
+
+        if (cell.state === CellState.Occupied) {
           // Create a temporary grid with the component removed to check placement
-          const tempGrid: Cell[][] = grid.map((gridRow, r) => 
+          const tempGrid = grid.map((gridRow, r) =>
             gridRow.map((cell, c) => {
               // Check if this cell is part of the component being moved
-              if (r >= fromRow && r < fromRow + component.height &&
-                  c >= fromCol && c < fromCol + component.width) {
+              if (r >= fromRow && r < fromRow + cell!.height &&
+                c >= fromCol && c < fromCol + cell!.width) {
                 return {
                   id: `${r}-${c}`,
                   width: 1,
@@ -243,25 +271,33 @@ export default function Home() {
               return cell;
             })
           );
-          
-          const cells = getCellsForPlacement(row, col, component.width, component.height, tempGrid);
-          if (cells.length === 0) {
+
+          const paletteItem = paletteItems.find((i) => i.id === cell.id)
+          if (!paletteItem) {return}
+          const placement = getCellsForPlacement(row, col, paletteItem.maxW, paletteItem.maxH, tempGrid);
+          if (!placement) {
             setHighlightCells([]);
             setInvalidCells([{ row, col }]);
           } else {
-            setHighlightCells(cells);
+            setShowCells(true)
+            setHighlightCells(placement.cells);
             setInvalidCells([]);
           }
         }
       } else if (activeItem) {
         // Handle hovering for new component from palette
-        const cells = getCellsForPlacement(row, col, activeItem.width, activeItem.height);
-        if (cells.length === 0) {
+        const placement = getCellsForPlacement(row, col, activeItem.maxW, activeItem.maxH);
+        if (!placement) {
           setHighlightCells([]);
           setInvalidCells([{ row, col }]);
         } else {
-          setHighlightCells(cells);
+          setHighlightCells(placement.cells);
           setInvalidCells([]);
+
+          const updatedActiveItem = activeItem
+          updatedActiveItem.width = placement.width
+          updatedActiveItem.height = placement.height
+          setActiveItem(updatedActiveItem)
         }
       } else {
         setHighlightCells([]);
@@ -273,19 +309,23 @@ export default function Home() {
     }
   };
 
+
+  //REMOVE 
   const handleRemoveComponent = (row: number, col: number) => {
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
-      
+
       // Get the component at the specified position
-      const component = newGrid[row][col];
-      if (!component || component.state !== CellState.Occupied) {
+      const cell = newGrid[row][col];
+      console.log('Component to remove:', cell);
+      if (!cell || cell.state !== CellState.Occupied) {
+        console.log('No component found or not occupied');
         return newGrid;
       }
-      
+
       // Reset all cells that were occupied or disabled by this component
-      for (let r = row; r < row + component.height; r++) {
-        for (let c = col; c < col + component.width; c++) {
+      for (let r = row; r < row + cell.height; r++) {
+        for (let c = col; c < col + cell.width; c++) {
           if (r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
             newGrid[r][c] = {
               id: `${r}-${c}`,
@@ -296,26 +336,26 @@ export default function Home() {
           }
         }
       }
-      
+
+      console.log('Component removed successfully');
+
+      const item = paletteItems.find((i) => i.id === cell.id)
+      if (!item) {return newGrid}
+      item.inUse = false
       return newGrid;
     });
   };
 
-  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
+  const handleRelocateComponent = (fromRow: number, fromCol: number, toRow: number, toCol: number, cell: Cell) => {
+    if (!cell){return}
+    console.log('Relocating component from:', fromRow, fromCol, 'to:', toRow, toCol);
     setGrid(prevGrid => {
       const newGrid = prevGrid.map((gridRow) => [...gridRow]);
-      
-      // Get the component to relocate
-      const component = newGrid[fromRow][fromCol];
-      if (!component || component.state !== CellState.Occupied) {
-        return newGrid;
-      }
-      
-      // FIRST: Remove the component from its current position
+      // Remove the component from its current position
       // This must happen BEFORE checking if the new position is valid
-      for (let r = fromRow; r < fromRow + component.height; r++) {
-        for (let c = fromCol; c < fromCol + component.width; c++) {
-          if (r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
+      for (let r = fromRow; r < fromRow + cell.height; r++) {
+        for (let c = fromCol; c < fromCol + cell.width; c++) {
+          if (r < NB_ROWS && c < NB_COLS) {
             newGrid[r][c] = {
               id: `${r}-${c}`,
               width: 1,
@@ -325,249 +365,191 @@ export default function Home() {
           }
         }
       }
-      
+
       // NOW check if the new position is valid (after removing the component)
       // Pass the modified newGrid so it checks against the cleared state
-      const cells = getCellsForPlacement(toRow, toCol, component.width, component.height, newGrid);
-      if (cells.length === 0) {
-        // Restore the component to its original position
-        newGrid[fromRow][fromCol] = { 
-          id: component.id, 
-          width: component.width, 
-          height: component.height, 
-          state: CellState.Occupied 
-        };
-        // Re-disable the cells that were occupied
-        for (let r = fromRow; r < fromRow + component.height; r++) {
-          for (let c = fromCol; c < fromCol + component.width; c++) {
-            if ((r !== fromRow || c !== fromCol) && r < NB_ROWS && c < NB_COLS && newGrid[r]?.[c]) {
-              newGrid[r][c]!.state = CellState.Disable;
-            }
-          }
-        }
-        return newGrid;
+      const paletteItem = paletteItems.find((i) => i.id === cell.id)
+      if (!paletteItem) { return prevGrid}
+      const placement = getCellsForPlacement(toRow, toCol, paletteItem.maxW, paletteItem.maxH, newGrid);
+      console.log("placement Item 2", placement)
+      if (!placement) {
+        return prevGrid
       }
-      
-      // Place it at the new position
-      newGrid[toRow][toCol] = { 
-        id: component.id, 
-        width: component.width, 
-        height: component.height, 
-        state: CellState.Occupied 
-      };
-      
-      // Disable cells that are now occupied by the relocated component
-      for (let r = toRow; r < toRow + component.height; r++) {
-        for (let c = toCol; c < toCol + component.width; c++) {
-          if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && newGrid[r]?.[c]) {
-            newGrid[r][c]!.state = CellState.Disable;
+      cell.width = placement.width
+      cell.height = placement.height
+      newGrid[toRow][toCol] = cell
+      console.log(cell)
+      // Disable cells that are occupied by the relocated component
+      for (let r = toRow; r < toRow + cell.height; r++) {
+        for (let c = toCol; c < toCol + cell.width; c++) {
+          if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && newGrid[r][c]) {
+            newGrid[r]![c]!.state = CellState.Disable;
           }
         }
       }
-      
+      console.log('Component relocated successfully');
       return newGrid;
     });
   };
 
   return (
-    <div className="flex items-center justify-items-center h-screen overflow-hidden">
-      {/* Debug panel removed per requirements */}
-      
-      <ClientOnly
-        fallback={
-          <main className="h-screen w-full flex flex-col">
-            {/* GRID AREA */}
-            <div
-              className={`flex items-center
-                transition-[max-height] duration-500 ease-in-out min-h-[720px] h-full
-                min-w-[1920px]
-                ${!isClusterMode && !isPaletteVisible ? "max-h-[1080px]" : "max-h-[720px]"}`}
-            >
-              <Grid
-                rows={3}
-                cols={7}
-                grid={grid}
-                highlightCells={highlightCells}
-                invalidCells={invalidCells}
-                showCells={showCells}
-                onRemoveComponent={handleRemoveComponent}
-              />
-            </div>
-            {/* Palette with smooth slide animation */}
-            {!isClusterMode && (
-              <div
-                className={`absolute top-[720px] w-full bottom-0 border-t border-white flex flex-col flex-grow transition-all duration-500 ease-in-out ${
-                  isPaletteVisible ? "translate-y-0" : "translate-y-full"
-                }`}
-              >
-                <div className="absolute bottom-full z-100 flex items-center justify-center w-full">
-                  {!isClusterMode && (
-                    <button
-                      onClick={() => setPaletteVisible((prev) => !prev)}
-                      className="bottom-2 z-50 border border-gray-300 
-                 w-24 h-8 flex items-center justify-center rounded-md 
-                 shadow-md hover:bg-white/5 transition-all duration-300"
-                    >
-                      <svg
-                        className={`w-6 h-6 transition-transform duration-300 ${isPaletteVisible ? "rotate-180" : "rotate-0"
-                          }`}
-                        fill="none"
-                        stroke="white"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
+    <DndContext
+      key={dndKey}
+      sensors={sensors}
+      onDragStart={(event: DragStartEvent) => {
+        setIsDragging(true);
+        setHighlightCells([]);
+        setInvalidCells([]);
 
-                <Palette components={paletteItems} />
-              </div>
-            )}
-          </main>
+        const foundItem = paletteItems.find(i => i.id === event.active.id);
+        if (foundItem) {
+          setActiveItem(foundItem);
+          setShowCells(true);
         }
-      >
-        <DndContext
-          key={dndKey}
-          sensors={sensors}
-          onDragStart={(event) => {
-            
-            // Check if drag state is stuck from previous operation
-            if (isDragging) {
-              forceResetDragState();
-              // Small delay to let the reset complete
-              setTimeout(() => {
-              }, 50);
-              return;
-            }
-            
-            // Reset previous state
-            setActiveItem(null);
-            setHighlightCells([]);
-            setInvalidCells([]);
-            
-            // Set dragging state
-            setIsDragging(true);
-            
-            // Check if it's a new component from palette
-            const item = paletteItems.find((i) => i.id === event.active.id);
-            if (item) {
-              setActiveItem(item);
-              setShowCells(true);
-            } else if (event.active.data.current?.type === "existing-component") {
-              setShowCells(true);
+      }}
+      onDragMove={handleHover}
+      onDragEnd={(event: DragEndEvent) => {
+        try {
+          const { active, over } = event;
+          if (over) {
+            const data = over.data.current as DroppableData;
+
+            const { row, col } = data;
+            if (!activeItem) {
+              const data = active.data.current as DraggableData;
+              if (!data) {return}
+              const fromRow = data.fromRow!;
+              const fromCol = data.fromCol!;
+              const cell = data.cell!;
+              handleRelocateComponent(fromRow, fromCol, row, col, cell);
             } else {
-              setIsDragging(false);
+              handleDrop(activeItem, row, col);
             }
-          }}
-          onDragMove={handleHover}
-          onDragEnd={(event) => {
-            
-            try {
-              const { active, over } = event;
-              
-              if (!over || !over.data.current) {
-                forceResetDragState();
-              } else {
-                const { row, col } = over.data.current;
-                
-                // Check if it's a new component from palette or existing component being relocated
-                if (active.data.current?.type === "existing-component") {
-                  const { fromRow, fromCol } = active.data.current;
-                  handleRelocateComponent(fromRow, fromCol, row, col);
-                } else if (activeItem) {
-                  handleDrop(activeItem, row, col);
-                } else {
-                }
-              }
-            } catch {
-              forceResetDragState();
-            } finally {
-              // Always reset state
-              setIsDragging(false);
-              setShowCells(false);
-              setActiveItem(null);
-              setHighlightCells([]);
-              setInvalidCells([]);
-            }
-          }}
-          onDragCancel={() => {
-            // Reset all state
-            setIsDragging(false);
-            setShowCells(false);
-            setActiveItem(null);
-            setHighlightCells([]);
-            setInvalidCells([]);
-          }}
+          }
+        } finally {
+          resetDragState();
+        }
+      }}
+      onDragCancel={resetDragState}
+    >
+      <main className="h-screen w-full flex flex-col overflow-hidden bg-[#0a0a0a]">
+      
+              { showModal && (
+                <LayoutModal setShowModal={setShowModal} setGrid={updateLayout} />
+              )}
+        {/* GRID */}
+        <div
+          className={`flex  items-center  min-h-[720px] min-w-[1920px] max-h-[1080px] transition-[height] duration-500 ease-in-out
+          `}
+          style={{ height: `calc(100% - ${paletteHeight}px)` }}
         >
-          <main className="h-screen w-full flex flex-col  ">
-            {/* GRID AREA */}
-            <div
-              className={`flex  items-center
-    transition-[max-height] duration-500 ease-in-out  min-h-[720px] h-full
-    min-w-[1920px]
-    ${!isClusterMode && !isPaletteVisible ? "max-h-[1080px]" : "max-h-[720px] "}`}
+          <Grid
+            rows={NB_ROWS}
+            cols={NB_COLS}
+            grid={grid}
+            highlightCells={highlightCells}
+            invalidCells={invalidCells}
+            showCells={showCells}
+            onRemoveComponent={handleRemoveComponent}
+          />
+        </div>
 
-            >
-              <Grid
-                rows={3}
-                cols={7}
-                grid={grid}
-                highlightCells={highlightCells}
-                invalidCells={invalidCells}
-                showCells={showCells}
-                onRemoveComponent={handleRemoveComponent}
-              />
-            </div>
-            {/* Palette with smooth slide animation */}
-            {!isClusterMode && (
-              <div
-                className={`absolute top-[720px]  w-full bottom-0 border-t border-white flex flex-col flex-grow  transition-all duration-500 ease-in-out ${isPaletteVisible ? " translate-y-0  " : " translate-y-full "
-                  }`}
+
+
+        {/* PALETTE AREA */}
+        {!isClusterMode && (
+          <div ref={bottomRef}
+            className={`
+              w-full transition-all duration-500 ease-in-out absolute bottom-0 
+              ${isPaletteVisible ? "translate-y-0" : "translate-y-full"}
+            `}
+          >
+            <div className="absolute bottom-full flex justify-center w-full">
+              <button
+                onClick={() => setPaletteVisible(prev => !prev)}
+                className="bottom-2 border border-gray-300/60 w-24 h-8 rounded-md transition-all duration-300  flex items-center justify-center"
               >
-                <div className="absolute bottom-full z-100 flex items-center justify-center w-full">
-                  {!isClusterMode && (
-                    <button
-                      onClick={() => setPaletteVisible((prev) => !prev)}
-                      className="bottom-2 z-50 border border-gray-300 
-                 w-24 h-8 flex items-center justify-center rounded-md 
-                 shadow-md hover:bg-white/5 transition-all duration-300"
-                    >
-                      <svg
-                        className={`w-6 h-6 transition-transform duration-300 ${isPaletteVisible ? "rotate-180" : "rotate-0"
-                          }`}
-                        fill="none"
-                        stroke="white"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
+                <svg
+                  className={`w-6 h-6 transition-transform duration-300 ${isPaletteVisible ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
 
-                <Palette components={paletteItems} />
-              </div>
-            )}
-          </main>
-        </DndContext>
-      </ClientOnly>
-    </div>
+            <Palette components={paletteItems} />
+            {/* SAVE */}
+            <div className="   gap-2   absolute bottom-1 right-1  z-100
+      flex items-center justify-center 
+      p-4">
+              <SaveButton grid={grid} />
+              <ImportButton setShowModal={setShowModal}/>
+              
+            </div>
+
+          </div>
+        )}
+      </main>
+    </DndContext>
   );
 
-  function getCellsForPlacement(row: number, col: number, width: number, height: number, gridToCheck?: Cell[][]) {
-    const cells: { row: number; col: number }[] = [];
+
+
+  function getCellsForPlacement(
+    row: number,
+    col: number,
+    reqWidth: number,
+    reqHeight: number,
+    gridToCheck?: Cell[][]
+  ) {
     const checkGrid = gridToCheck || grid;
-    for (let r = row; r < row + height; r++) {
-      for (let c = col; c < col + width; c++) {
-        
-        if (r >= NB_ROWS || c >= NB_COLS) return [];
-        if (checkGrid[r]?.[c]?.state === CellState.Occupied || checkGrid[r]?.[c]?.state === CellState.Disable) return [];
-        cells.push({ row: r, col: c });
+
+    // Try all dimension combinations from largest → smallest
+    let possibleSizes: { w: number; h: number }[] = [];
+
+    for (let h = reqHeight; h >= 1; h--) {
+      for (let w = reqWidth; w >= 1; w--) {
+        possibleSizes.push({ w, h });
       }
     }
-    return cells;
+    possibleSizes = possibleSizes.flatMap(({ w, h }) =>
+      w === h ? [{ w, h }] : [{ w, h }, { w: h, h: w }]
+    );
+    // Try to fit the largest valid rectangle first
+    for (const size of possibleSizes) {
+      const { w, h } = size;
+      let valid = true;
+      const cells: { row: number; col: number }[] = [];
+
+      for (let r = row; r < row + h; r++) {
+        for (let c = col; c < col + w; c++) {
+          if (row + h > NB_ROWS || col + w > NB_COLS) { valid = false; break; }
+          const cell = checkGrid[r][c];
+          if (!cell) { valid = false; break; }
+
+          if (cell.state === CellState.Disable || cell.state === CellState.Occupied) {
+            valid = false;
+            break;
+          }
+          cells.push({ row: r, col: c });
+        }
+        if (!valid) break;
+      }
+
+      if (valid) {
+        // Return the largest rectangle that actually fits
+        return {
+          width: w,
+          height: h,
+          cells
+        };
+      }
+    }
+
+    return null; // no placement possible
   }
-}
+}  

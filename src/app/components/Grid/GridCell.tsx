@@ -6,12 +6,16 @@ import { useEffect } from "react";
 interface GridCellProps {
   row: number;
   col: number;
-  cell?: string | null;
   span?: { width: number; height: number }; // component size for spanning
   onHover?: (row: number, col: number) => void;
   isHighlighted?: boolean;
   isInvalid?: boolean;
   displayCell : boolean
+}
+
+export interface DroppableData {
+  row: number;
+  col: number;
 }
 
 export default function GridCell({
@@ -51,10 +55,12 @@ export default function GridCell({
         isInvalid
           ? "bg-red-600"
           : isHighlighted
-          ? "bg-green-600"
+          ? "bg-emerald-500"
           : "bg-gray-800"
       }
-      ${displayCell ? "opacity-100": "opacity-0"}`}
+      ${displayCell ? "opacity-100": "opacity-0"}
+      `}
+      
     >
         <div className="text-white text-sm select-none"></div>
     </div>

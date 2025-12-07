@@ -3,4 +3,7 @@ export interface ComponentData {
     label: string;
     width: number;
     height: number;
+    maxW:number;
+    maxH: number;
+    inUse: boolean
   }

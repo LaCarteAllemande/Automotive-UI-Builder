@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ComponentInterface } from "./ComponentInterface";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 type CurrentlyPlaying = {
   is_playing?: boolean;

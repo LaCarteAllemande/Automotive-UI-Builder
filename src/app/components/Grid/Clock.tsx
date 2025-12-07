@@ -1,57 +1,64 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ComponentInterface } from "./ComponentInterface";
+import { ComponentInterface } from "../models/ComponentInterface";
 
 export const Clock: React.FC<ComponentInterface> = ({ span }) => {
   const [time, setTime] = useState(new Date());
-  const [date, setDate] = useState(new Date());
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const now = new Date();
-      setTime(now);
-      setDate(now);
-    }, 1000);
-
+    const timer = setInterval(() => setTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+  const formatTime = (d: Date) =>
+    d.toLocaleTimeString("de-DE", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
     });
-  };
+
+  const isSmall = span?.width === 1;
+
+  const timeSize = isSmall ? "text-5xl" : "text-7xl";
+  const dateSize = isSmall ? "text-md" : "text-lg";
+  const padding = isSmall ? "p-3" : "p-6";
+  const tracking = isSmall ? "tracking-[0.2em]" : "tracking-[0.35em]";
 
   return (
-    <div 
-      className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg p-3 h-full w-full flex flex-col justify-center items-center text-white border border-gray-600 overflow-hidden"
-      style={{
-        gridColumnEnd: span ? `span ${span.width}` : undefined,
-        gridRowEnd: span ? `span ${span.height}` : undefined,
-      }}
+    <div
+      className={`
+        w-full h-full rounded-2xl
+        flex flex-col items-center justify-center
+        border border-cyan-200/10 shadow-[0_0_25px_rgba(0,255,255,0.05)] 
+        text-cyan-300 
+        ${padding}
+      `}
     >
-      {/* Clock Icon */}
-      <div className="text-3xl mb-2">🕐</div>
-
-      {/* Main Time Display */}
-      <div className="text-center">
-        <div className="text-2xl font-mono font-bold text-white mb-1">
-          {formatTime(time)}
-        </div>
+      {/* Time */}
+      <div
+        className={`
+          font-[Digital-7] ${timeSize} ${tracking}
+          drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]
+        `}
+      >
+        {formatTime(time)}
       </div>
 
-      {/* Date Display */}
-      <div className="text-center mt-2">
-        <div className="text-xs text-gray-400">
-          {date.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-          })}
-        </div>
+      {/* Date */}
+      <div
+        className={`
+          mt-3 font-[Digital-7] ${dateSize} tracking-widest
+          text-cyan-300/60 drop-shadow-[0_0_4px_rgba(0,255,255,0.4)]
+        `}
+      >
+        {time.toLocaleDateString("en-IT", {
+          weekday: "long",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        })}
       </div>
     </div>
   );

@@ -24,6 +24,15 @@ html, body {
   }
 }
 
+@font-face {
+  font-family: 'SevenSegment';
+  src: url('/fonts/SevenSegment.woff2') format('woff2'),
+       url('/fonts/SevenSegment.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+
 body {
   background: var(--background);
   color: var(--foreground);
