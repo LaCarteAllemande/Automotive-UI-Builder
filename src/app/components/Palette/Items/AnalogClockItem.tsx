@@ -30,7 +30,7 @@ export const AnalogClockItem: React.FC<ItemInterface> = ({ }) => {
     >
       <div
         className={`relative ${sizeClass} rounded-full flex items-center justify-center`}
-        style={{
+        style=  {{
           minWidth: `${sizePx}px`,
           minHeight: `${sizePx}px`,
           background:
@@ -42,8 +42,7 @@ export const AnalogClockItem: React.FC<ItemInterface> = ({ }) => {
         <div
           className="absolute inset-0 rounded-full"
           style={{
-            boxShadow:
-              "0 0 25px rgba(255,255,255,0.1), inset 0 0 20px rgba(255,255,255,0)",
+
             border: "1px solid rgba(255,255,255,0.75)",
           }}
         />

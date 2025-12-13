@@ -24,9 +24,9 @@ export const ClockItem: React.FC<ItemInterface> = ({ }) => {
   return (
 <div
       className={`
-        w-full h-full rounded-xl 
+        w-full h-full 
         flex flex-col items-center justify-center 
-        border border-cyan-200/10 shadow-[0_0_25px_rgba(0,255,255,0.05)] bg-black/30
+         shadow-[0_0_25px_rgba(0,255,255,0.05)] bg-black/20
         p-6 
       `}
     >

@@ -22,14 +22,13 @@ export const ItemContainer: React.FC<ItemContainerProps> = ({ wrapped, component
   };
   const WrappedComponent = wrapped;
   return (
-    <div
+    <div className="max-w-44 max-h-34 overflow-hidden relative cursor-grab active:cursor-grabbing  flex flex-col justify-center items-center"
       ref={setNodeRef}
       {...listeners}
       {...attributes}
       style={style}
-      className="relative cursor-grab active:cursor-grabbing"
     >
-      <div className="max-w-44 max-h-40 ">
+      <div className=" ">
       <WrappedComponent key={component.id + "-item"} itemData={component} />
       </div>
       

@@ -2,13 +2,10 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { useEffect } from "react";
-import { Cell } from "../models/Cell";
-import { CellState } from "../models/CellState";
 
 interface GridCellProps {
   row: number;
   col: number;
-  cell: Cell;
   span?: { width: number; height: number }; // component size for spanning
   onHover?: (row: number, col: number) => void;
   isHighlighted?: boolean;
@@ -16,10 +13,14 @@ interface GridCellProps {
   displayCell : boolean
 }
 
+export interface DroppableData {
+  row: number;
+  col: number;
+}
+
 export default function GridCell({
   row,
   col,
-  cell,
   span,
   onHover,
   isHighlighted,
@@ -58,7 +59,6 @@ export default function GridCell({
           : "bg-gray-800"
       }
       ${displayCell ? "opacity-100": "opacity-0"}
-      // ${cell?.state === CellState.Disable ? '' : ''}
       `}
       
     >
