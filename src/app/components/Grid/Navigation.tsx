@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
 interface NavigationData {
@@ -22,6 +22,13 @@ interface NavigationData {
   isNavigating: boolean;
 }
 
+interface AutocompleteSuggestion {
+  description: string;
+  placeId: string;
+  mainText: string;
+  secondaryText: string;
+}
+
 export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
   const [navigationData, setNavigationData] = useState<NavigationData | null>(null);
   const [currentAddress, setCurrentAddress] = useState<string>("Getting location...");
@@ -31,6 +38,13 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
   const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [showDestinationInput, setShowDestinationInput] = useState(false);
+  const [suggestions, setSuggestions] = useState<AutocompleteSuggestion[]>([]);
+  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState<number>(-1);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -101,11 +115,106 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
     };
   }, [destinationCoords]);
 
+  // Fetch autocomplete suggestions with debouncing
+  useEffect(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    if (!destination.trim() || !showDestinationInput) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    setIsLoadingSuggestions(true);
+    debounceTimerRef.current = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/google-maps/autocomplete?input=${encodeURIComponent(destination)}`
+        );
+        const data = await response.json();
+        
+        if (response.ok && data.suggestions) {
+          setSuggestions(data.suggestions);
+          setShowSuggestions(data.suggestions.length > 0);
+          setSelectedSuggestionIndex(-1);
+        } else {
+          setSuggestions([]);
+          setShowSuggestions(false);
+        }
+      } catch {
+        setSuggestions([]);
+        setShowSuggestions(false);
+      } finally {
+        setIsLoadingSuggestions(false);
+      }
+    }, 300); // 300ms debounce
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [destination, showDestinationInput]);
+
+  // Close suggestions when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        suggestionsRef.current &&
+        !suggestionsRef.current.contains(event.target as Node) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target as Node)
+      ) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const handleSuggestionSelect = async (suggestion: AutocompleteSuggestion) => {
+    setDestination(suggestion.description);
+    setShowSuggestions(false);
+    setIsSearching(true);
+    setError(null);
+    
+    try {
+      const response = await fetch(
+        `/api/google-maps/place-details?placeId=${encodeURIComponent(suggestion.placeId)}`
+      );
+      const data = await response.json();
+      
+      if (response.ok) {
+        setDestinationCoords(data.location);
+        setDestination(data.address);
+        setShowDestinationInput(false);
+      } else {
+        setError(data.error || "Failed to get place details");
+      }
+    } catch {
+      setError("Failed to get place details");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   const handleDestinationSearch = async () => {
     if (!destination.trim()) return;
     
+    // If there's a selected suggestion, use it
+    if (selectedSuggestionIndex >= 0 && suggestions[selectedSuggestionIndex]) {
+      await handleSuggestionSelect(suggestions[selectedSuggestionIndex]);
+      return;
+    }
+    
     setIsSearching(true);
     setError(null);
+    setShowSuggestions(false);
     
     try {
       const response = await fetch(`/api/google-maps/geocode-address?address=${encodeURIComponent(destination)}`);
@@ -127,7 +236,23 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
       handleDestinationSearch();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (showSuggestions && suggestions.length > 0) {
+        setSelectedSuggestionIndex((prev) => 
+          prev < suggestions.length - 1 ? prev + 1 : prev
+        );
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (showSuggestions) {
+        setSelectedSuggestionIndex((prev) => (prev > 0 ? prev - 1 : -1));
+      }
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false);
+      setSelectedSuggestionIndex(-1);
     }
   };
 
@@ -170,7 +295,14 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
           <span className={`${isSmall ? "text-sm" : "text-base"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>NAVIGATION</span>
         </div>
         <button
-          onClick={() => setShowDestinationInput(!showDestinationInput)}
+          onClick={() => {
+            setShowDestinationInput(!showDestinationInput);
+            if (showDestinationInput) {
+              setSuggestions([]);
+              setShowSuggestions(false);
+              setSelectedSuggestionIndex(-1);
+            }
+          }}
           className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/80 dark:text-cyan-300/70 font-medium hover:text-cyan-800 dark:hover:text-cyan-300 transition-colors border border-cyan-400/40 dark:border-cyan-300/20 px-2 py-1 rounded hover:border-cyan-500 dark:hover:border-cyan-300/40`}
         >
           {showDestinationInput ? 'Cancel' : 'Set Dest'}
@@ -179,17 +311,62 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
 
       {/* Destination Input */}
       {showDestinationInput && (
-        <div className={`mb-3 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-lg ${isSmall ? "p-2" : "p-3"}`}>
+        <div className={`mb-3 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-lg ${isSmall ? "p-2" : "p-3"} relative`}>
           <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-800/80 dark:text-cyan-300/70 mb-2`}>Enter destination:</div>
-          <div className="flex space-x-2">
-            <input
-              type="text"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="e.g., Milan city center"
-              className={`flex-1 bg-white/80 dark:bg-black/40 text-cyan-900 dark:text-cyan-300 ${isSmall ? "text-xs px-2 py-1" : "text-sm px-2 py-1"} rounded border border-cyan-400/50 dark:border-cyan-300/20 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-300/50 placeholder:text-cyan-600/60 dark:placeholder:text-cyan-300/40`}
-            />
+          <div className="flex space-x-2 relative">
+            <div className="flex-1 relative">
+              <input
+                ref={inputRef}
+                type="text"
+                value={destination}
+                onChange={(e) => {
+                  setDestination(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onKeyDown={handleKeyPress}
+                onFocus={() => {
+                  if (suggestions.length > 0) {
+                    setShowSuggestions(true);
+                  }
+                }}
+                placeholder="e.g., Milan city center"
+                className={`w-full bg-white/80 dark:bg-black/40 text-cyan-900 dark:text-cyan-300 ${isSmall ? "text-xs px-2 py-1" : "text-sm px-2 py-1"} rounded border border-cyan-400/50 dark:border-cyan-300/20 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-300/50 placeholder:text-cyan-600/60 dark:placeholder:text-cyan-300/40`}
+              />
+              {/* Autocomplete Suggestions Dropdown */}
+              {showSuggestions && suggestions.length > 0 && (
+                <div
+                  ref={suggestionsRef}
+                  className="absolute z-50 w-full mt-1 bg-white dark:bg-[#0a1629] border border-cyan-400/50 dark:border-cyan-300/30 rounded-lg shadow-lg max-h-48 overflow-y-auto"
+                >
+                  {isLoadingSuggestions && (
+                    <div className={`${isSmall ? "text-xs" : "text-sm"} px-3 py-2 text-cyan-700/70 dark:text-cyan-300/60`}>
+                      Loading...
+                    </div>
+                  )}
+                  {suggestions.map((suggestion, index) => (
+                    <button
+                      key={suggestion.placeId}
+                      type="button"
+                      onClick={() => handleSuggestionSelect(suggestion)}
+                      className={`w-full text-left px-3 py-2 hover:bg-cyan-100/50 dark:hover:bg-cyan-500/20 transition-colors ${
+                        index === selectedSuggestionIndex
+                          ? "bg-cyan-200/50 dark:bg-cyan-500/30"
+                          : ""
+                      } ${index < suggestions.length - 1 ? "border-b border-cyan-400/20 dark:border-cyan-300/10" : ""}`}
+                    >
+                      <div className={`${isSmall ? "text-xs" : "text-sm"} font-medium text-cyan-900 dark:text-cyan-300`}>
+                        {suggestion.mainText}
+                      </div>
+                      {suggestion.secondaryText && (
+                        <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 mt-0.5`}>
+                          {suggestion.secondaryText}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <button
               onClick={handleDestinationSearch}
               disabled={isSearching || !destination.trim()}
