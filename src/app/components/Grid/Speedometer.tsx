@@ -11,6 +11,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }
   const [speed, setSpeed] = useState(0);
 
   // Example: animate speed randomly
+  // Principle: Provide timely, accurate driving information
   useEffect(() => {
     const interval = setInterval(() => {
       setSpeed(Math.floor(Math.random() * maxSpeed));
@@ -32,8 +33,15 @@ export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }
 
   return (
     <div
-      className="flex items-center  justify-center w-full h-full "
+      className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black"
     >
+      {/* Header - Principle: Keep information glanceable */}
+      <div className="flex items-center mb-2 mt-2">
+        <div className="flex items-center space-x-2">
+          <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
+          <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>SPEED</span>
+        </div>
+      </div>
       <div className="relative rounded-full mb-24" style={{ width: sizePx, height: radius + 20 }}>
         {/* Tick marks */}
         {Array.from({ length: totalTicks }).map((_, i) => {
@@ -93,15 +101,17 @@ export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }
           }}
         />
 
-        {/* Digital readout */}
+        {/* Digital readout - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
         <div
           className="absolute w-full text-center"
           style={{
             bottom: -40,
-            fontFamily: "monospace",
-            color: "white",
-            fontSize: isSmall ? 16 : 20,
+            fontFamily: "Digital-7, monospace",
+            color: "rgba(6, 182, 212, 0.9)",
+            fontSize: isSmall ? 20 : 28,
             letterSpacing: "2px",
+            fontWeight: "bold",
+            textShadow: "0 0 8px rgba(0,255,255,0.5)",
           }}
         >
           {speed} km/h

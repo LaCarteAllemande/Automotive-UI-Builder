@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
 interface WeatherData {
@@ -91,26 +91,60 @@ export const Temperature: React.FC<TemperatureGaugeProps> = ({
     // Map temperature to fill %
     const fillPercent = ((temp - minTemp) / (maxTemp - minTemp)) * 100;
 
+    const [showLoadingSpinner, setShowLoadingSpinner] = useState(false);
+    const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Show loading spinner if operation takes more than 2 seconds
+    // Principle: Provide quick responses
+    useEffect(() => {
+        if (loading) {
+            const timeout = setTimeout(() => {
+                setShowLoadingSpinner(true);
+            }, 2000);
+            loadingTimeoutRef.current = timeout;
+            return () => {
+                if (loadingTimeoutRef.current) {
+                    clearTimeout(loadingTimeoutRef.current);
+                }
+            };
+        } else {
+            setShowLoadingSpinner(false);
+        }
+    }, [loading]);
+
     return (
         <div
             className={`
-                flex items-center justify-center w-full h-full rounded-2xl
+                flex flex-col items-center justify-center w-full h-full rounded-2xl
                 border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30
                 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10
                 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black
+                ${isSmall ? "p-3" : "p-4"}
             `}
         >
+            {/* Header - Principle: Keep information glanceable */}
+            <div className="flex items-center mb-2 w-full">
+                <div className="flex items-center space-x-2">
+                    <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-500 dark:bg-yellow-400' : error ? 'bg-red-500 dark:bg-red-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
+                    <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>TEMPERATURE</span>
+                </div>
+            </div>
             <div
                 className="relative w-full h-full flex items-center justify-center"
             >
                 {loading ? (
                     <div className="text-center">
+                        {showLoadingSpinner && (
+                            <div className="mb-2">
+                                <div className="inline-block w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+                            </div>
+                        )}
                         <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/70 dark:text-cyan-300/60`}>Loading...</div>
                     </div>
                 ) : error ? (
                     <div className="text-center">
-                        <div className={`${isSmall ? "text-xs" : "text-sm"} text-red-600/90 dark:text-red-400/80`}>Error</div>
-                        <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-red-600/70 dark:text-red-400/60 mt-1`}>{error}</div>
+                        <div className={`${isSmall ? "text-sm" : "text-base"} font-bold text-red-400/80`}>Error</div>
+                        <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-red-400/60 mt-1`}>{error}</div>
                     </div>
                 ) : (
                     <>
@@ -135,12 +169,12 @@ export const Temperature: React.FC<TemperatureGaugeProps> = ({
                             />
                         </div>
 
-                        {/* Temperature value */}
+                        {/* Temperature value - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
                         <div
-                            className="absolute bottom-3 text-center text-cyan-800 dark:text-cyan-300"
+                            className="absolute bottom-3 text-center text-cyan-800 dark:text-cyan-300 font-bold"
                             style={{
                                 fontFamily: "Digital-7, monospace",
-                                fontSize: isSmall ? 18 : 28,
+                                fontSize: isSmall ? 24 : 36,
                                 letterSpacing: "2px",
                                 textShadow: "0 0 8px rgba(0,255,255,0.5)",
                             }}

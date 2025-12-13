@@ -101,18 +101,26 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showLoadingSpinner, setShowLoadingSpinner] = useState(false);
+  const loadingTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
     const fetchWeatherData = async () => {
       try {
+        // Show loading spinner if operation takes more than 2 seconds
+        // Principle: Provide quick responses
+        const loadingTimeout = setTimeout(() => {
+          if (mounted) setShowLoadingSpinner(true);
+        }, 2000);
+
         // Get current location
         const position = await new Promise<GeolocationPosition>((resolve, reject) => {
           navigator.geolocation.getCurrentPosition(resolve, reject, {
             enableHighAccuracy: true,
             timeout: 10000,
-            maximumAge: 60000,
+            maximumAge: 30000, // Reduced for more current data
           });
         });
 
@@ -135,9 +143,13 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
             setError(data.error || "Failed to fetch weather");
           }
         }
+
+        clearTimeout(loadingTimeout);
+        if (mounted) setShowLoadingSpinner(false);
       } catch (err) {
         if (mounted) {
           setError(err instanceof Error ? err.message : "Failed to get location");
+          setShowLoadingSpinner(false);
         }
       } finally {
         if (mounted) setLoading(false);
@@ -146,12 +158,15 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
 
     fetchWeatherData();
 
-    // Update every 5 minutes
+    // Update every 5 minutes - Principle: Provide timely, accurate information
     const interval = setInterval(fetchWeatherData, 300000);
 
     return () => {
       mounted = false;
       clearInterval(interval);
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -183,46 +198,49 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
       }}
     >
       <div className="flex flex-col h-full">
-        {/* header */}
-        <div className={`flex items-center justify-between ${isSmall ? "mb-1" : "mb-2"}`}>
-          <div className={`${isSmall ? "text-xs" : "text-sm"} font-semibold text-cyan-800 dark:text-cyan-300 tracking-wider`}>
-            WEATHER
+        {/* Header - Principle: Keep information glanceable */}
+        <div className={`flex items-center ${isSmall ? "mb-1" : "mb-2"}`}>
+          <div className="flex items-center space-x-2">
+            <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-500 dark:bg-yellow-400' : error ? 'bg-red-500 dark:bg-red-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
+            <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>WEATHER</span>
           </div>
-          {weatherData && (
-            <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-800/90 dark:text-cyan-300/80 font-[Digital-7] tracking-wider`}>
-              {weatherData.temp}°C
-            </div>
-          )}
-          {loading && (
-            <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/70 dark:text-cyan-300/60`}>Loading...</div>
-          )}
         </div>
 
-        {/* Main content */}
+        {/* Main content - Principle: Convey tasks & states at a glance */}
         <div className="flex-1 flex flex-col justify-center items-center">
           {loading ? (
             <div className="text-center">
+              {showLoadingSpinner && (
+                <div className="mb-2">
+                  <div className="inline-block w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              )}
               <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/70 dark:text-cyan-300/60`}>Loading weather...</div>
             </div>
           ) : error ? (
             <div className="text-center">
-              <div className={`${isSmall ? "text-xs" : "text-sm"} text-red-600/90 dark:text-red-400/80`}>Error</div>
-              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-red-600/70 dark:text-red-400/60 mt-1`}>{error}</div>
+              <div className={`${isSmall ? "text-sm" : "text-base"} font-bold text-red-400/80`}>Error</div>
+              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-red-400/60 mt-1`}>{error}</div>
             </div>
           ) : weatherData ? (
             <>
+              {/* Temperature - Most prominent - Principle: Prioritize driving tasks */}
+              <div className={`${isSmall ? "text-2xl" : "text-4xl"} font-bold font-[Digital-7] text-cyan-800 dark:text-cyan-300 mb-2 tracking-wider`}>
+                {weatherData.temp}°C
+              </div>
+
               {/* Weather icon */}
               <div className={isSmall ? "mb-1" : "mb-2"}>
                 {getWeatherIcon(weatherData.icon)}
               </div>
 
-              {/* Condition */}
-              <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-800/90 dark:text-cyan-300/80 mb-2 tracking-wider`}>
+              {/* Condition - Larger for glanceability */}
+              <div className={`${isSmall ? "text-sm" : "text-base"} font-semibold text-cyan-800/90 dark:text-cyan-300/80 mb-1 tracking-wider`}>
                 {formatCondition(weatherData.description)}
               </div>
 
-              {/* Location */}
-              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/80 dark:text-cyan-300/60`}>
+              {/* Location - Secondary info */}
+              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60`}>
                 {weatherData.city}, {weatherData.country}
               </div>
             </>

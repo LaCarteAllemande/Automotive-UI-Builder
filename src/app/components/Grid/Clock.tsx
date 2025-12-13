@@ -31,26 +31,36 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
       className={`
         w-full h-full rounded-2xl
         flex flex-col items-center justify-center
-        border border-cyan-200/10 shadow-[0_0_25px_rgba(0,255,255,0.05)] 
-        text-cyan-300 
+        border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30
+        shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10
+        bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black
+        text-cyan-700 dark:text-cyan-300
         ${padding}
       `}
     >
-      {/* Time */}
+      {/* Header - Principle: Keep information glanceable */}
+      <div className="absolute top-3 left-4 flex items-center space-x-2">
+        <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
+        <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>CLOCK</span>
+      </div>
+
+      {/* Time - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
       <div
         className={`
-          font-[Digital-7] ${timeSize} ${tracking}
+          font-[Digital-7] ${timeSize} ${tracking} font-bold
+          text-cyan-800 dark:text-cyan-300
           drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]
         `}
       >
         {formatTime(time)}
       </div>
 
-      {/* Date */}
+      {/* Date - Secondary info */}
       <div
         className={`
           mt-3 font-[Digital-7] ${dateSize} tracking-widest
-          text-cyan-300/60 drop-shadow-[0_0_4px_rgba(0,255,255,0.4)]
+          text-cyan-700/70 dark:text-cyan-300/60
+          drop-shadow-[0_0_4px_rgba(0,255,255,0.4)]
         `}
       >
         {time.toLocaleDateString("en-IT", {

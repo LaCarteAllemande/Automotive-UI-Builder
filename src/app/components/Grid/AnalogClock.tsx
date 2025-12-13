@@ -26,8 +26,15 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
 
   return (
     <div
-      className="flex items-center justify-center w-full h-full text-white rounded-xl "
+      className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black"
     >
+      {/* Header - Principle: Keep information glanceable */}
+      <div className="flex items-center mb-2 mt-2">
+        <div className="flex items-center space-x-2">
+          <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
+          <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>ANALOG CLOCK</span>
+        </div>
+      </div>
       <div
         className={`relative ${sizeClass} rounded-full flex items-center justify-center`}
         style={{
