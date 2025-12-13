@@ -55,34 +55,24 @@ export const WarningComponent: React.FC<ComponentInterface> = ({ span }) => {
         )}
       </div>
 
-      {/* No warnings - Principle: Convey tasks & states at a glance */}
       {warnings.length === 0 && (
-        <div className={`flex flex-1 items-center justify-center text-green-600 dark:text-green-400 tracking-wide font-semibold ${isSmall ? "text-xs" : "text-base"}`}>
+        <div className={`flex flex-1 items-center justify-center text-green-600 dark:text-green-400 tracking-wide font-semibold ${isSmall ? "text-base" : "auto-text-secondary"}`}>
           {isSmall ? "✔ OK" : "✔ All systems OK"}
         </div>
       )}
 
-      {/* Warnings List - Principle: Prioritize driving tasks, readable in 2 seconds */}
       {warnings.length > 0 && (
         <div
-          className={`
-            grid grid-cols-1 flex-1 min-h-0 overflow-y-auto
-            ${isSmall ? "gap-1.5 mt-1" : "gap-3 mt-2"}
-          `}
+          className={`grid grid-cols-1 flex-1 min-h-0 overflow-y-auto ${isSmall ? "gap-2 mt-1" : "auto-gap mt-2"}`}
         >
           {warnings.map((warning) => (
             <div
               key={warning.id}
-              className={`
-                rounded-lg border-2 flex justify-between items-center
-                bg-red-50/50 dark:bg-red-950/30 font-semibold
-                ${isSmall ? "px-2 py-1.5 text-xs" : "px-4 py-3 text-base"}
-                ${severityColor(warning.severity)}
-                shrink-0
-              `}
+              className={`rounded-lg border-2 flex justify-between items-center bg-red-50/50 dark:bg-red-950/30 font-semibold ${isSmall ? "px-3 py-2 text-base" : "px-4 py-3 auto-text-secondary"} ${severityColor(warning.severity)} shrink-0`}
+              style={{ minHeight: isSmall ? '48px' : '56px' }}
             >
-              <span className="flex-1 truncate pr-1">{warning.label}</span>
-              <XCircle size={isSmall ? 14 : 20} className="shrink-0" />
+              <span className="flex-1 truncate pr-2">{warning.label}</span>
+              <XCircle size={isSmall ? 18 : 24} className="shrink-0" />
             </div>
           ))}
         </div>

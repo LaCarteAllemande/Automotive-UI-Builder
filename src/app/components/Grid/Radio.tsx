@@ -72,69 +72,37 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
         </div>
       )}
 
-      {/* Main Frequency Display - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
       <div
-        className={`
-          font-[Digital-7] font-bold
-          flex items-center justify-center relative
-          text-cyan-800 dark:text-cyan-300
-          drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]
-          ${isConstrained ? "text-3xl tracking-[0.1em]" : isSmall ? "text-5xl tracking-[0.15em]" : "text-8xl tracking-[0.25em]"}
-          ${isConstrained ? "flex-1 min-h-0" : ""}
-        `}
+        className={`font-[Digital-7] font-bold flex items-center justify-center relative text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_8px_rgba(0,255,255,0.5)] ${isConstrained ? "text-3xl tracking-[0.1em] flex-1 min-h-0" : isSmall ? "text-5xl tracking-[0.15em]" : "text-6xl tracking-[0.25em]"}`}
       >
         <span className="whitespace-nowrap">
           {frequency.toFixed(1)}
-          <span
-            className={`ml-1 opacity-70 ${isConstrained ? "text-lg" : isSmall ? "text-2xl" : "text-3xl"}`}
-          >
+          <span className={`ml-1 opacity-70 ${isConstrained ? "text-lg" : "auto-text-secondary"}`}>
             MHz
           </span>
         </span>
       </div>
 
-      {/* Controls - Principle: Use one-handed gestures, Make buttons large and easy to click */}
-      <div className={`flex shrink-0 ${isConstrained ? "gap-3 mt-1" : isSmall ? "gap-4 mt-2" : "gap-8 mt-4"}`}>
+      <div className="flex shrink-0 auto-gap mt-2">
         <button
           onClick={() => stepFrequencyWithFeedback(-0.2, "left")}
-          className={`
-            ${isConstrained ? "w-10 h-10" : isSmall ? "w-12 h-12" : "w-16 h-16"}
-            rounded-full
-            bg-cyan-100/50 dark:bg-cyan-500/10
-            border border-cyan-400/40 dark:border-cyan-300/20
-            hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20
-            active:scale-95
-            transition-all
-            flex items-center justify-center
-            text-cyan-800 dark:text-cyan-300
-          `}
+          className="auto-touch-target rounded-full bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 transition-all flex items-center justify-center text-cyan-800 dark:text-cyan-300 auto-focus"
           aria-label="Tune down"
         >
-          <ChevronLeft size={isConstrained ? 18 : isSmall ? 20 : 28} />
+          <ChevronLeft size={28} />
         </button>
 
         <button
           onClick={() => stepFrequencyWithFeedback(+0.2, "right")}
-          className={`
-            ${isConstrained ? "w-10 h-10" : isSmall ? "w-12 h-12" : "w-16 h-16"}
-            rounded-full
-            bg-cyan-100/50 dark:bg-cyan-500/10
-            border border-cyan-400/40 dark:border-cyan-300/20
-            hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20
-            active:scale-95
-            transition-all
-            flex items-center justify-center
-            text-cyan-800 dark:text-cyan-300
-          `}
+          className="auto-touch-target rounded-full bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 transition-all flex items-center justify-center text-cyan-800 dark:text-cyan-300 auto-focus"
           aria-label="Tune up"
         >
-          <ChevronRight size={isConstrained ? 18 : isSmall ? 20 : 28} />
+          <ChevronRight size={28} />
         </button>
       </div>
 
-      {/* Preset Buttons — only show when there's enough space - Principle: Use one-handed gestures */}
       {span?.width === 2 && span?.height !== 1 && (
-        <div className="flex gap-3 mt-4 shrink-0 flex-wrap justify-center">
+        <div className="flex auto-gap mt-4 shrink-0 flex-wrap justify-center">
           {presetStations.map((st, i) => (
             <button
               key={i}
@@ -148,16 +116,11 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
                 }, 250);
                 setFrequency(st);
               }}
-              className={`
-                px-4 py-2 rounded-lg border-2
-                font-semibold text-sm
-                transition-all active:scale-95
-                ${
+              className={`auto-touch-target px-4 rounded-lg border-2 font-semibold text-base transition-all active:scale-95 auto-focus flex items-center justify-center ${
                   frequency === st
                     ? "bg-cyan-500/40 dark:bg-cyan-500/30 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100"
                     : "bg-cyan-100/50 dark:bg-cyan-500/10 border-cyan-400/40 dark:border-cyan-300/20 text-cyan-800 dark:text-cyan-300 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20"
-                }
-              `}
+                }`}
               aria-label={`Preset ${i + 1}: ${st.toFixed(1)} MHz`}
             >
               {st.toFixed(1)}

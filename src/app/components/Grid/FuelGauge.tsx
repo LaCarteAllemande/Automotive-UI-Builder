@@ -18,10 +18,10 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
     return () => clearInterval(interval);
   }, []);
 
-  const isSmall = span?.width === 1;
-  const isVerySmall = span?.width === 1 && span?.height === 1; // 1x1 layout
-  // Adjust gauge size based on layout constraints
-  const sizePx = isVerySmall ? 120 : isSmall ? 180 : 280;
+  const isVerySmall = span?.width === 1 && span?.height === 1;
+  const isTallNarrow = span?.width === 1 && span?.height === 2;
+  const isSmall = span?.width === 1 || span?.height === 1;
+  const sizePx = isVerySmall ? 100 : isTallNarrow ? 140 : isSmall ? 160 : 280;
   const radius = sizePx / 2;
 
   const minAngle = -120;
@@ -35,27 +35,26 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
     <div
       className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black overflow-hidden"
     >
-      {/* Header - Principle: Keep information glanceable */}
-      <div className={`flex items-center shrink-0 ${isVerySmall ? "mb-1 mt-1" : "mb-2 mt-2"}`}>
+      <div className={`flex items-center shrink-0 ${isVerySmall ? "mb-1 mt-1" : isTallNarrow ? "mb-1 mt-1" : "mb-2 mt-2"}`}>
         <div className="flex items-center space-x-2">
-          <div className={`${isVerySmall ? "w-1.5 h-1.5" : "w-2 h-2"} rounded-full ${fuel < 20 ? 'bg-red-500 dark:bg-red-400' : fuel < 40 ? 'bg-yellow-500 dark:bg-yellow-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
-          <span className={`${isVerySmall ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>FUEL</span>
+          <div className={`${isVerySmall || isTallNarrow ? "w-1.5 h-1.5" : "w-2 h-2"} rounded-full ${fuel < 20 ? 'bg-red-500 dark:bg-red-400' : fuel < 40 ? 'bg-yellow-500 dark:bg-yellow-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
+          <span className={`${isVerySmall ? "text-[10px]" : isTallNarrow ? "text-[11px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>FUEL</span>
         </div>
       </div>
       <div
         className="relative flex-shrink-0"
         style={{ 
           width: sizePx, 
-          height: radius + (isVerySmall ? 15 : 20),
-          marginBottom: isVerySmall ? 8 : isSmall ? 16 : 24
+          height: radius + (isVerySmall ? 10 : isTallNarrow ? 15 : 20),
+          marginBottom: isVerySmall ? 6 : isTallNarrow ? 10 : isSmall ? 16 : 24
         }}
       >
 
         {/* Tick marks */}
         {Array.from({ length: totalTicks }).map((_, i) => {
           const angle = -120 + (i * 240) / (totalTicks - 1);
-          const tickLength = isVerySmall ? 6 : isSmall ? 10 : 16;
-          const tickWidth = isVerySmall ? 1.5 : 2;
+          const tickLength = isVerySmall ? 5 : isTallNarrow ? 8 : isSmall ? 10 : 16;
+          const tickWidth = isVerySmall ? 1.5 : isTallNarrow ? 1.5 : 2;
 
           // Make the 2 leftmost ticks red
           const isLeftWarning = i === 0 || i === 1;
@@ -88,10 +87,10 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
           style={{
             position: "absolute",
             left: "50%",
-            bottom: isVerySmall ? 4 : 8,
-            width: isVerySmall ? 2 : isSmall ? 2.5 : 3,
+            bottom: isVerySmall ? 3 : isTallNarrow ? 5 : 8,
+            width: isVerySmall ? 2 : isTallNarrow ? 2 : isSmall ? 2.5 : 3,
             height: radius * 0.8,
-            background: "rgba(0,50,200,0.9)", // deep blue needle
+            background: "rgba(0,50,200,0.9)",
             transformOrigin: "bottom center",
             transform: `rotate(${needleAngle}deg)`,
             borderRadius: 3,
@@ -107,22 +106,21 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
             left: "50%",
             bottom: 0,
             transform: "translateX(-50%) translateY(0)",
-            width: isVerySmall ? 8 : isSmall ? 12 : 16,
-            height: isVerySmall ? 8 : isSmall ? 12 : 16,
+            width: isVerySmall ? 6 : isTallNarrow ? 8 : isSmall ? 12 : 16,
+            height: isVerySmall ? 6 : isTallNarrow ? 8 : isSmall ? 12 : 16,
             borderRadius: "50%",
             background: "rgba(0,50,200,1)",
             boxShadow: "0 0 10px rgba(0,50,200,0.8)",
           }}
         />
 
-        {/* Digital readout - Principle: Convey tasks & states at a glance */}
         <div
           className="absolute w-full text-center"
           style={{
-            bottom: isVerySmall ? -30 : isSmall ? -40 : -50,
+            bottom: isVerySmall ? -22 : isTallNarrow ? -28 : isSmall ? -35 : -50,
             fontFamily: "Digital-7, monospace",
             color: fuel < 20 ? "rgba(239, 68, 68, 0.9)" : "rgba(6, 182, 212, 0.9)",
-            fontSize: isVerySmall ? 14 : isSmall ? 18 : 24,
+            fontSize: isVerySmall ? 14 : isTallNarrow ? 18 : isSmall ? 22 : 32,
             letterSpacing: isVerySmall ? "1px" : "2px",
             fontWeight: "bold",
             textShadow: fuel < 20 ? "0 0 8px rgba(239, 68, 68, 0.5)" : "0 0 8px rgba(0,255,255,0.5)",
@@ -130,17 +128,16 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
         >
           {fuel.toFixed(0)}%
         </div>
-        {/* Labels E, ½, F - Hide in very small layouts to prevent overflow */}
-        {!isVerySmall && (
+        {!isVerySmall && !isTallNarrow && (
           <>
             <div
               style={{
                 position: "absolute",
-                bottom: isSmall ? -25 : -30,
+                bottom: isSmall ? -22 : -30,
                 left: "10%",
                 color: "rgba(239, 68, 68, 0.8)",
                 fontWeight: "bold",
-                fontSize: isSmall ? 12 : 18,
+                fontSize: isSmall ? 10 : 18,
                 fontFamily: "monospace",
               }}
             >
@@ -149,12 +146,12 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
             <div
               style={{
                 position: "absolute",
-                bottom: isSmall ? -25 : -30,
+                bottom: isSmall ? -22 : -30,
                 left: "50%",
                 transform: "translateX(-50%)",
                 color: "rgba(6, 182, 212, 0.8)",
                 fontWeight: "bold",
-                fontSize: isSmall ? 12 : 18,
+                fontSize: isSmall ? 10 : 18,
                 fontFamily: "monospace",
               }}
             >
@@ -163,11 +160,11 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({ span, maxFuel = 100 }) => 
             <div
               style={{
                 position: "absolute",
-                bottom: isSmall ? -25 : -30,
+                bottom: isSmall ? -22 : -30,
                 right: "10%",
                 color: "rgba(6, 182, 212, 0.8)",
                 fontWeight: "bold",
-                fontSize: isSmall ? 12 : 18,
+                fontSize: isSmall ? 10 : 18,
                 fontFamily: "monospace",
               }}
             >

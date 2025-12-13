@@ -21,8 +21,8 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
 
   const isSmall = span?.width === 1;
 
-  const timeSize = isSmall ? "text-5xl" : "text-7xl";
-  const dateSize = isSmall ? "text-md" : "text-lg";
+  const timeSize = isSmall ? "text-4xl" : "auto-text-primary";
+  const dateSize = isSmall ? "text-base" : "auto-text-secondary";
   const padding = isSmall ? "p-3" : "p-6";
   const tracking = isSmall ? "tracking-[0.2em]" : "tracking-[0.35em]";
 

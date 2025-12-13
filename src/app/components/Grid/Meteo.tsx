@@ -224,8 +224,7 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
             </div>
           ) : weatherData ? (
             <>
-              {/* Temperature - Most prominent - Principle: Prioritize driving tasks */}
-              <div className={`${isSmall ? "text-2xl" : "text-4xl"} font-bold font-[Digital-7] text-cyan-800 dark:text-cyan-300 mb-2 tracking-wider`}>
+              <div className={`${isSmall ? "text-2xl" : "auto-text-primary"} font-bold font-[Digital-7] text-cyan-800 dark:text-cyan-300 mb-2 tracking-wider`}>
                 {weatherData.temp}°C
               </div>
 
@@ -234,13 +233,12 @@ export const MeteorologicalComponent: React.FC<ComponentInterface> = ({ span }) 
                 {getWeatherIcon(weatherData.icon)}
               </div>
 
-              {/* Condition - Larger for glanceability */}
-              <div className={`${isSmall ? "text-sm" : "text-base"} font-semibold text-cyan-800/90 dark:text-cyan-300/80 mb-1 tracking-wider`}>
+              <div className={`${isSmall ? "text-base" : "auto-text-secondary"} font-semibold text-cyan-800/90 dark:text-cyan-300/80 mb-1 tracking-wider`}>
                 {formatCondition(weatherData.description)}
               </div>
 
-              {/* Location - Secondary info */}
-              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60`}>
+              {/* Location - Tertiary info */}
+              <div className="text-sm text-cyan-700/70 dark:text-cyan-300/60">
                 {weatherData.city}, {weatherData.country}
               </div>
             </>

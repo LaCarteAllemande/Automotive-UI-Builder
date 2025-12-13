@@ -169,12 +169,11 @@ export const Temperature: React.FC<TemperatureGaugeProps> = ({
                             />
                         </div>
 
-                        {/* Temperature value - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
                         <div
                             className="absolute bottom-3 text-center text-cyan-800 dark:text-cyan-300 font-bold"
                             style={{
                                 fontFamily: "Digital-7, monospace",
-                                fontSize: isSmall ? 24 : 36,
+                                fontSize: isSmall ? 28 : 32, // Aligned with automotive guidelines
                                 letterSpacing: "2px",
                                 textShadow: "0 0 8px rgba(0,255,255,0.5)",
                             }}

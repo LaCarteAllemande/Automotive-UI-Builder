@@ -359,8 +359,6 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
         </div>
       )}
 
-      {/* Set/Change Destination Button - Central, large, easy to click */}
-      {/* Principle: Use one-handed gestures, Make interactions easy */}
       {!showDestinationInput && (
         <div className="flex justify-center mb-3">
           <button
@@ -376,20 +374,7 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
               
               setShowDestinationInput(true);
             }}
-            className={`
-              ${isSmall ? "text-sm px-4 py-2" : "text-base px-6 py-3"} 
-              font-semibold 
-              text-cyan-900 dark:text-cyan-100 
-              bg-cyan-500/30 dark:bg-cyan-500/20 
-              border-2 border-cyan-500/60 dark:border-cyan-400/50 
-              rounded-lg 
-              hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 
-              hover:border-cyan-600 dark:hover:border-cyan-400 
-              active:scale-95 
-              transition-all duration-200
-              shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10
-              min-w-[120px]
-            `}
+            className="auto-touch-target px-6 text-base font-semibold text-cyan-900 dark:text-cyan-100 bg-cyan-500/30 dark:bg-cyan-500/20 border-2 border-cyan-500/60 dark:border-cyan-400/50 rounded-lg hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 hover:border-cyan-600 dark:hover:border-cyan-400 active:scale-95 transition-all duration-200 shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10 auto-focus flex items-center justify-center"
             aria-label={destinationCoords ? 'Change destination' : 'Set destination'}
           >
             {destinationCoords ? 'Change Destination' : 'Set Destination'}
@@ -419,13 +404,13 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
                 setShowSuggestions(false);
                 setSelectedSuggestionIndex(-1);
               }}
-              className={`${isSmall ? "text-xs px-3 py-1.5" : "text-sm px-4 py-2"} font-semibold text-cyan-800 dark:text-cyan-200 bg-cyan-200/50 dark:bg-cyan-600/30 border border-cyan-400/50 dark:border-cyan-500/40 rounded-lg hover:bg-cyan-300/50 dark:hover:bg-cyan-600/40 active:scale-95 transition-all`}
+              className="auto-touch-target px-4 text-sm font-semibold text-cyan-800 dark:text-cyan-200 bg-cyan-200/50 dark:bg-cyan-600/30 border border-cyan-400/50 dark:border-cyan-500/40 rounded-lg hover:bg-cyan-300/50 dark:hover:bg-cyan-600/40 active:scale-95 transition-all auto-focus flex items-center justify-center"
               aria-label="Cancel destination input"
             >
               Cancel
             </button>
           </div>
-          <div className="flex space-x-2 relative">
+          <div className="flex auto-gap relative">
             <div className="flex-1 relative">
               <input
                 ref={inputRef}
@@ -442,17 +427,18 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
                   }
                 }}
                 placeholder="e.g., Milan city center"
-                className={`w-full bg-white/80 dark:bg-black/40 text-cyan-900 dark:text-cyan-300 ${isSmall ? "text-xs px-3 py-2" : "text-sm px-3 py-2.5"} rounded border border-cyan-400/50 dark:border-cyan-300/20 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-300/50 placeholder:text-cyan-600/60 dark:placeholder:text-cyan-300/40`}
+                className="w-full bg-white/80 dark:bg-black/40 text-cyan-900 dark:text-cyan-300 text-base px-4 py-3 rounded border border-cyan-400/50 dark:border-cyan-300/20 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-300/50 placeholder:text-cyan-600/60 dark:placeholder:text-cyan-300/40"
+                style={{ minHeight: '48px' }}
                 aria-label="Destination input"
               />
-              {/* Autocomplete Suggestions Dropdown */}
+              {/* Autocomplete Suggestions Dropdown - Touch targets for suggestions */}
               {showSuggestions && suggestions.length > 0 && (
                 <div
                   ref={suggestionsRef}
-                  className="absolute z-50 w-full mt-1 bg-white dark:bg-[#0a1629] border border-cyan-400/50 dark:border-cyan-300/30 rounded-lg shadow-lg max-h-48 overflow-y-auto"
+                  className="absolute z-50 w-full mt-1 bg-white dark:bg-[#0a1629] border border-cyan-400/50 dark:border-cyan-300/30 rounded-lg shadow-lg max-h-64 overflow-y-auto"
                 >
                   {isLoadingSuggestions && (
-                    <div className={`${isSmall ? "text-xs" : "text-sm"} px-3 py-2 text-cyan-700/70 dark:text-cyan-300/60`}>
+                    <div className="text-sm px-4 py-3 text-cyan-700/70 dark:text-cyan-300/60">
                       Loading...
                     </div>
                   )}
@@ -461,17 +447,18 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
                       key={suggestion.placeId}
                       type="button"
                       onClick={() => handleSuggestionSelect(suggestion)}
-                      className={`w-full text-left px-3 py-2 hover:bg-cyan-100/50 dark:hover:bg-cyan-500/20 transition-colors ${
+                      className={`w-full text-left px-4 py-3 hover:bg-cyan-100/50 dark:hover:bg-cyan-500/20 transition-colors auto-focus ${
                         index === selectedSuggestionIndex
                           ? "bg-cyan-200/50 dark:bg-cyan-500/30"
                           : ""
                       } ${index < suggestions.length - 1 ? "border-b border-cyan-400/20 dark:border-cyan-300/10" : ""}`}
+                      style={{ minHeight: '56px' }}
                     >
-                      <div className={`${isSmall ? "text-xs" : "text-sm"} font-medium text-cyan-900 dark:text-cyan-300`}>
+                      <div className="text-base font-medium text-cyan-900 dark:text-cyan-300">
                         {suggestion.mainText}
                       </div>
                       {suggestion.secondaryText && (
-                        <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 mt-0.5`}>
+                        <div className="text-sm text-cyan-700/70 dark:text-cyan-300/60 mt-0.5">
                           {suggestion.secondaryText}
                         </div>
                       )}
@@ -483,7 +470,7 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
             <button
               onClick={handleDestinationSearch}
               disabled={isSearching || !destination.trim()}
-              className={`px-5 py-2.5 bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 disabled:bg-gray-400/30 dark:disabled:bg-gray-600/20 disabled:border-gray-500/30 dark:disabled:border-gray-600/20 disabled:cursor-not-allowed text-cyan-900 dark:text-cyan-100 ${isSmall ? "text-sm" : "text-base"} font-bold rounded-lg transition-all active:scale-95 min-w-[80px] shadow-md shadow-cyan-500/20`}
+              className="auto-touch-target px-6 bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 disabled:bg-gray-400/30 dark:disabled:bg-gray-600/20 disabled:border-gray-500/30 dark:disabled:border-gray-600/20 disabled:cursor-not-allowed text-cyan-900 dark:text-cyan-100 text-lg font-bold rounded-lg transition-all active:scale-95 shadow-md shadow-cyan-500/20 auto-focus flex items-center justify-center"
               aria-label="Search destination"
             >
               {isSearching ? '...' : 'Go'}
@@ -517,32 +504,28 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
           </div>
         ) : (
           <>
-            {/* PRIORITY: Next Turn Instruction - Most prominent for glanceable information */}
-            {/* Principle: Prioritize driving-related tasks, Convey tasks & states at a glance */}
             {navigationData && (
               <div className="bg-cyan-100/60 dark:bg-cyan-500/15 border-2 border-cyan-500/50 dark:border-cyan-400/50 rounded-xl p-4 mb-3">
                 <div className="flex items-center justify-between mb-3">
-                  <span className={`${isSmall ? "text-xs" : "text-sm"} font-semibold text-cyan-800/90 dark:text-cyan-300/90 uppercase tracking-wide`}>Next Turn</span>
-                  <span className={`font-bold font-[Digital-7] ${isSmall ? "text-lg" : "text-2xl"} text-cyan-800 dark:text-cyan-300`}>{navigationData.nextStep.distance}</span>
+                  <span className="text-sm font-semibold text-cyan-800/90 dark:text-cyan-300/90 uppercase tracking-wide">Next Turn</span>
+                  <span className={`font-bold font-[Digital-7] ${isSmall ? "text-xl" : "auto-text-primary"} text-cyan-800 dark:text-cyan-300`}>{navigationData.nextStep.distance}</span>
                 </div>
-                {/* Largest, most readable instruction - readable in 2 seconds */}
-                <div className={`${isSmall ? "text-base" : "text-xl"} font-bold text-cyan-900 dark:text-cyan-100 leading-tight`}>
+                <div className={`${isSmall ? "text-lg" : "auto-text-primary"} font-bold text-cyan-900 dark:text-cyan-100 leading-tight`}>
                   {navigationData.nextStep.instruction}
                 </div>
               </div>
             )}
 
-            {/* Secondary: ETA & Distance - Still important but less prominent */}
             {navigationData && (
               <div className="flex justify-between items-center bg-cyan-100/40 dark:bg-cyan-500/8 border border-cyan-400/30 dark:border-cyan-300/15 rounded-lg p-3">
                 <div className="text-center flex-1">
-                  <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 mb-1`}>ETA</div>
-                  <div className={`font-bold font-[Digital-7] ${isSmall ? "text-base" : "text-lg"} text-cyan-800 dark:text-cyan-300`}>{navigationData.eta}</div>
+                  <div className="text-sm text-cyan-700/70 dark:text-cyan-300/60 mb-1">ETA</div>
+                  <div className={`font-bold font-[Digital-7] ${isSmall ? "text-lg" : "auto-text-secondary"} text-cyan-800 dark:text-cyan-300`}>{navigationData.eta}</div>
                 </div>
                 <div className="w-px h-8 bg-cyan-400/30 dark:bg-cyan-300/20"></div>
                 <div className="text-center flex-1">
-                  <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 mb-1`}>Distance</div>
-                  <div className={`font-bold font-[Digital-7] ${isSmall ? "text-base" : "text-lg"} text-cyan-800 dark:text-cyan-300`}>{navigationData.distance}</div>
+                  <div className="text-sm text-cyan-700/70 dark:text-cyan-300/60 mb-1">Distance</div>
+                  <div className={`font-bold font-[Digital-7] ${isSmall ? "text-lg" : "auto-text-secondary"} text-cyan-800 dark:text-cyan-300`}>{navigationData.distance}</div>
                 </div>
               </div>
             )}

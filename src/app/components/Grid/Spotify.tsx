@@ -223,7 +223,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
           </p>
           <button
             onClick={handleLogin}
-            className={`${isSmall ? "px-5 py-2.5 text-sm" : "px-6 py-3 text-base"} rounded-lg bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100 font-bold hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 active:scale-95 transition-all shadow-lg shadow-cyan-500/20`}
+            className="auto-touch-target px-6 py-4 rounded-lg bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100 font-bold text-base hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 active:scale-95 transition-all shadow-lg shadow-cyan-500/20 auto-focus"
             aria-label="Log in to Spotify"
           >
             Log in to Spotify
@@ -249,12 +249,11 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
             )}
           </div>
 
-          {/* Track Info - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
           <div className="flex flex-col mb-3">
-            <span className={`${isSmall ? "text-sm" : "text-lg"} font-bold truncate text-cyan-900 dark:text-cyan-100 leading-tight`}>
+            <span className={`${isSmall ? "text-lg" : "auto-text-primary"} font-bold truncate text-cyan-900 dark:text-cyan-100 leading-tight`}>
               {loading ? "Loading..." : data?.item?.name ?? "Not Playing"}
             </span>
-            <span className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/80 dark:text-cyan-300/70 truncate mt-1`}>
+            <span className={`${isSmall ? "text-sm" : "auto-text-secondary"} text-cyan-700/80 dark:text-cyan-300/70 truncate mt-1`}>
               {data?.item?.artists?.map((a) => a.name).join(", ") ?? ""}
             </span>
           </div>
@@ -264,10 +263,9 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
             <div className={`mb-2 ${isSmall ? "text-[10px]" : "text-xs"} text-red-400/80 truncate text-center`}>{error}</div>
           )}
 
-          {/* Player Controls - Principle: Use one-handed gestures, Make buttons large and easy to click */}
-          <div className={`flex items-center justify-center gap-4 ${isSmall ? "mt-2" : "mt-3"}`}>
+          <div className={`flex items-center justify-center auto-gap ${isSmall ? "mt-2" : "mt-3"}`}>
             <button
-              className={`${isSmall ? "w-10 h-10 text-lg" : "w-12 h-12 text-xl"} text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95`}
+              className={`auto-touch-target text-xl text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 auto-focus`}
               onClick={() => handleControl("previous")}
               disabled={actionLoading !== null}
               aria-label="Previous track"
@@ -275,7 +273,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
               ⏮
             </button>
             <button
-              className={`${isSmall ? "w-14 h-14 text-2xl" : "w-16 h-16 text-3xl"} bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 text-cyan-900 dark:text-cyan-100 rounded-full flex items-center justify-center font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10`}
+              className={`auto-touch-target-lg text-3xl bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 text-cyan-900 dark:text-cyan-100 rounded-full flex items-center justify-center font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10 auto-focus`}
               onClick={() => handleControl(mainAction)}
               disabled={actionLoading !== null}
               aria-label={isPlaying ? "Pause" : "Play"}
@@ -283,7 +281,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
               {actionLoading === mainAction ? "…" : mainIcon}
             </button>
             <button
-              className={`${isSmall ? "w-10 h-10 text-lg" : "w-12 h-12 text-xl"} text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95`}
+              className={`auto-touch-target text-xl text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 auto-focus`}
               onClick={() => handleControl("next")}
               disabled={actionLoading !== null}
               aria-label="Next track"
