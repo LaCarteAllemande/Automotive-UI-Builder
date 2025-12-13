@@ -42,21 +42,30 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState<number>(-1);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [showLoadingSpinner, setShowLoadingSpinner] = useState(false);
+  const [interactionFeedback, setInteractionFeedback] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
     const fetchNavigationData = async () => {
       try {
+        // Show loading spinner if operation takes more than 2 seconds
+        const loadingTimeout = setTimeout(() => {
+          if (mounted) setShowLoadingSpinner(true);
+        }, 2000);
+
         // Get current location
         const position = await new Promise<GeolocationPosition>((resolve, reject) => {
           navigator.geolocation.getCurrentPosition(resolve, reject, {
             enableHighAccuracy: true,
             timeout: 10000,
-            maximumAge: 60000,
+            maximumAge: 30000, // Reduced for more current data
           });
         });
 
@@ -87,6 +96,7 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
                 setError(`Directions error: ${directionsData.error}`);
               } else {
                 setNavigationData(directionsData);
+                setError(null);
               }
             }
           } else {
@@ -94,10 +104,14 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
             if (mounted) setError(`Failed to get directions: ${errorData.error || directionsResponse.statusText}`);
           }
         }
+
+        clearTimeout(loadingTimeout);
+        if (mounted) setShowLoadingSpinner(false);
       } catch (err) {
         if (mounted) {
           setError(err instanceof Error ? err.message : "Failed to get location");
           setCurrentAddress("Location unavailable");
+          setShowLoadingSpinner(false);
         }
       } finally {
         if (mounted) setLoading(false);
@@ -106,12 +120,17 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
 
     fetchNavigationData();
 
-    // Update every 30 seconds
-    const interval = setInterval(fetchNavigationData, 30000);
+    // Update more frequently for real-time navigation (every 10 seconds when navigating)
+    // Principle: Provide timely, accurate driving information
+    const updateInterval = destinationCoords ? 10000 : 30000;
+    const interval = setInterval(fetchNavigationData, updateInterval);
 
     return () => {
       mounted = false;
       clearInterval(interval);
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+      }
     };
   }, [destinationCoords]);
 
@@ -177,11 +196,36 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
     };
   }, []);
 
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+      }
+      if (feedbackTimeoutRef.current) {
+        clearTimeout(feedbackTimeoutRef.current);
+      }
+    };
+  }, []);
+
   const handleSuggestionSelect = async (suggestion: AutocompleteSuggestion) => {
+    // Immediate visual feedback (< 0.25s) - Principle: Provide quick responses
+    setInteractionFeedback("Selecting...");
     setDestination(suggestion.description);
     setShowSuggestions(false);
     setIsSearching(true);
     setError(null);
+    
+    // Clear feedback after showing
+    if (feedbackTimeoutRef.current) {
+      clearTimeout(feedbackTimeoutRef.current);
+    }
+    feedbackTimeoutRef.current = setTimeout(() => {
+      setInteractionFeedback(null);
+    }, 250);
     
     try {
       const response = await fetch(
@@ -200,11 +244,21 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       setError("Failed to get place details");
     } finally {
       setIsSearching(false);
+      setInteractionFeedback(null);
     }
   };
 
   const handleDestinationSearch = async () => {
     if (!destination.trim()) return;
+    
+    // Immediate visual feedback (< 0.25s) - Principle: Provide quick responses
+    setInteractionFeedback("Searching...");
+    if (feedbackTimeoutRef.current) {
+      clearTimeout(feedbackTimeoutRef.current);
+    }
+    feedbackTimeoutRef.current = setTimeout(() => {
+      setInteractionFeedback(null);
+    }, 250);
     
     // If there's a selected suggestion, use it
     if (selectedSuggestionIndex >= 0 && suggestions[selectedSuggestionIndex]) {
@@ -231,6 +285,7 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       setError("Failed to search destination");
     } finally {
       setIsSearching(false);
+      setInteractionFeedback(null);
     }
   };
 
@@ -289,30 +344,87 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       }}
     >
       {/* Header */}
-      <div className={`flex items-center justify-between ${isSmall ? "mb-2" : "mb-3"}`}>
+      <div className={`flex items-center ${isSmall ? "mb-2" : "mb-3"}`}>
         <div className="flex items-center space-x-2">
-          <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-500 dark:bg-yellow-400' : error ? 'bg-red-500 dark:bg-red-400' : 'bg-cyan-600 dark:bg-cyan-400'} ${!loading && !error ? 'animate-pulse' : ''} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
+          {/* Removed pulse animation - Principle: Avoid irrelevant movement */}
+          <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-500 dark:bg-yellow-400' : error ? 'bg-red-500 dark:bg-red-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
           <span className={`${isSmall ? "text-sm" : "text-base"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>NAVIGATION</span>
         </div>
-        <button
-          onClick={() => {
-            setShowDestinationInput(!showDestinationInput);
-            if (showDestinationInput) {
-              setSuggestions([]);
-              setShowSuggestions(false);
-              setSelectedSuggestionIndex(-1);
-            }
-          }}
-          className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/80 dark:text-cyan-300/70 font-medium hover:text-cyan-800 dark:hover:text-cyan-300 transition-colors border border-cyan-400/40 dark:border-cyan-300/20 px-2 py-1 rounded hover:border-cyan-500 dark:hover:border-cyan-300/40`}
-        >
-          {showDestinationInput ? 'Cancel' : 'Set Dest'}
-        </button>
       </div>
+      
+      {/* Interaction Feedback - Principle: Provide quick responses */}
+      {interactionFeedback && (
+        <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-600 dark:text-cyan-400 mb-2 text-center transition-opacity duration-200`}>
+          {interactionFeedback}
+        </div>
+      )}
+
+      {/* Set/Change Destination Button - Central, large, easy to click */}
+      {/* Principle: Use one-handed gestures, Make interactions easy */}
+      {!showDestinationInput && (
+        <div className="flex justify-center mb-3">
+          <button
+            onClick={() => {
+              // Immediate visual feedback - Principle: Provide quick responses
+              setInteractionFeedback("Opening...");
+              if (feedbackTimeoutRef.current) {
+                clearTimeout(feedbackTimeoutRef.current);
+              }
+              feedbackTimeoutRef.current = setTimeout(() => {
+                setInteractionFeedback(null);
+              }, 250);
+              
+              setShowDestinationInput(true);
+            }}
+            className={`
+              ${isSmall ? "text-sm px-4 py-2" : "text-base px-6 py-3"} 
+              font-semibold 
+              text-cyan-900 dark:text-cyan-100 
+              bg-cyan-500/30 dark:bg-cyan-500/20 
+              border-2 border-cyan-500/60 dark:border-cyan-400/50 
+              rounded-lg 
+              hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 
+              hover:border-cyan-600 dark:hover:border-cyan-400 
+              active:scale-95 
+              transition-all duration-200
+              shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10
+              min-w-[120px]
+            `}
+            aria-label={destinationCoords ? 'Change destination' : 'Set destination'}
+          >
+            {destinationCoords ? 'Change Destination' : 'Set Destination'}
+          </button>
+        </div>
+      )}
 
       {/* Destination Input */}
+      {/* Principle: Use one-handed gestures, Allow hands-free speech interface */}
+      {/* TODO: Integrate voice interface for hands-free destination input */}
       {showDestinationInput && (
         <div className={`mb-3 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-lg ${isSmall ? "p-2" : "p-3"} relative`}>
-          <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-800/80 dark:text-cyan-300/70 mb-2`}>Enter destination:</div>
+          <div className="flex items-center justify-between mb-2">
+            <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-800/80 dark:text-cyan-300/70`}>Enter destination:</div>
+            <button
+              onClick={() => {
+                setInteractionFeedback("Canceling...");
+                if (feedbackTimeoutRef.current) {
+                  clearTimeout(feedbackTimeoutRef.current);
+                }
+                feedbackTimeoutRef.current = setTimeout(() => {
+                  setInteractionFeedback(null);
+                }, 250);
+                
+                setShowDestinationInput(false);
+                setSuggestions([]);
+                setShowSuggestions(false);
+                setSelectedSuggestionIndex(-1);
+              }}
+              className={`${isSmall ? "text-xs px-3 py-1.5" : "text-sm px-4 py-2"} font-semibold text-cyan-800 dark:text-cyan-200 bg-cyan-200/50 dark:bg-cyan-600/30 border border-cyan-400/50 dark:border-cyan-500/40 rounded-lg hover:bg-cyan-300/50 dark:hover:bg-cyan-600/40 active:scale-95 transition-all`}
+              aria-label="Cancel destination input"
+            >
+              Cancel
+            </button>
+          </div>
           <div className="flex space-x-2 relative">
             <div className="flex-1 relative">
               <input
@@ -330,7 +442,8 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
                   }
                 }}
                 placeholder="e.g., Milan city center"
-                className={`w-full bg-white/80 dark:bg-black/40 text-cyan-900 dark:text-cyan-300 ${isSmall ? "text-xs px-2 py-1" : "text-sm px-2 py-1"} rounded border border-cyan-400/50 dark:border-cyan-300/20 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-300/50 placeholder:text-cyan-600/60 dark:placeholder:text-cyan-300/40`}
+                className={`w-full bg-white/80 dark:bg-black/40 text-cyan-900 dark:text-cyan-300 ${isSmall ? "text-xs px-3 py-2" : "text-sm px-3 py-2.5"} rounded border border-cyan-400/50 dark:border-cyan-300/20 focus:outline-none focus:border-cyan-600 dark:focus:border-cyan-300/50 placeholder:text-cyan-600/60 dark:placeholder:text-cyan-300/40`}
+                aria-label="Destination input"
               />
               {/* Autocomplete Suggestions Dropdown */}
               {showSuggestions && suggestions.length > 0 && (
@@ -370,7 +483,8 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
             <button
               onClick={handleDestinationSearch}
               disabled={isSearching || !destination.trim()}
-              className={`px-3 py-1 bg-cyan-500/30 dark:bg-cyan-500/20 border border-cyan-600/50 dark:border-cyan-300/30 hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 hover:border-cyan-700 dark:hover:border-cyan-300/50 disabled:bg-gray-400/30 dark:disabled:bg-gray-600/20 disabled:border-gray-500/30 dark:disabled:border-gray-600/20 disabled:cursor-not-allowed text-cyan-900 dark:text-cyan-300 ${isSmall ? "text-xs" : "text-xs"} rounded transition-colors shadow-[0_0_10px_rgba(0,255,255,0.2)] dark:shadow-[0_0_10px_rgba(0,255,255,0.2)]`}
+              className={`px-5 py-2.5 bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 disabled:bg-gray-400/30 dark:disabled:bg-gray-600/20 disabled:border-gray-500/30 dark:disabled:border-gray-600/20 disabled:cursor-not-allowed text-cyan-900 dark:text-cyan-100 ${isSmall ? "text-sm" : "text-base"} font-bold rounded-lg transition-all active:scale-95 min-w-[80px] shadow-md shadow-cyan-500/20`}
+              aria-label="Search destination"
             >
               {isSearching ? '...' : 'Go'}
             </button>
@@ -382,6 +496,11 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
       <div className="flex-1 flex flex-col justify-center space-y-3">
         {loading ? (
           <div className="text-center">
+            {showLoadingSpinner && (
+              <div className="mb-2">
+                <div className="inline-block w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+              </div>
+            )}
             <div className={`${isSmall ? "text-sm" : "text-lg"} font-bold text-cyan-700 dark:text-cyan-300`}>Loading...</div>
             <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/70 dark:text-cyan-300/60`}>Getting location</div>
           </div>
@@ -398,54 +517,66 @@ export const Navigation: React.FC<ComponentInterface> = ({ span }) => {
           </div>
         ) : (
           <>
-            {/* Current Location */}
-            <div className="text-center">
-              <div className={`${isSmall ? "text-base" : "text-xl"} font-bold text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_4px_rgba(0,255,255,0.4)] dark:drop-shadow-[0_0_4px_rgba(0,255,255,0.4)]`}>{address.street}</div>
-              <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/80 dark:text-cyan-300/70`}>{address.city}</div>
-            </div>
-
-            {/* Destination */}
-            <div className="text-center">
-              <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60`}>To:</div>
-              <div className={`${isSmall ? "text-xs" : "text-sm"} font-medium text-cyan-800/90 dark:text-cyan-300/80`}>{destination}</div>
-            </div>
-
-            {/* Route Info */}
+            {/* PRIORITY: Next Turn Instruction - Most prominent for glanceable information */}
+            {/* Principle: Prioritize driving-related tasks, Convey tasks & states at a glance */}
             {navigationData && (
-              <>
-                <div className="bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-lg p-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`text-cyan-800/80 dark:text-cyan-300/70 ${isSmall ? "text-xs" : "text-sm"}`}>Next Turn</span>
-                    <span className={`font-bold font-[Digital-7] ${isSmall ? "text-base" : "text-lg"} text-cyan-800 dark:text-cyan-300`}>{navigationData.nextStep.distance}</span>
-                  </div>
-                  <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60`}>{navigationData.nextStep.instruction}</div>
+              <div className="bg-cyan-100/60 dark:bg-cyan-500/15 border-2 border-cyan-500/50 dark:border-cyan-400/50 rounded-xl p-4 mb-3">
+                <div className="flex items-center justify-between mb-3">
+                  <span className={`${isSmall ? "text-xs" : "text-sm"} font-semibold text-cyan-800/90 dark:text-cyan-300/90 uppercase tracking-wide`}>Next Turn</span>
+                  <span className={`font-bold font-[Digital-7] ${isSmall ? "text-lg" : "text-2xl"} text-cyan-800 dark:text-cyan-300`}>{navigationData.nextStep.distance}</span>
                 </div>
-
-                {/* ETA & Distance */}
-                <div className="flex justify-between items-center bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-lg p-3">
-                  <div className="text-center flex-1">
-                    <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60`}>ETA</div>
-                    <div className={`font-bold font-[Digital-7] ${isSmall ? "text-sm" : "text-base"} text-cyan-800 dark:text-cyan-300`}>{navigationData.eta}</div>
-                  </div>
-                  <div className="w-px h-8 bg-cyan-400/30 dark:bg-cyan-300/20"></div>
-                  <div className="text-center flex-1">
-                    <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60`}>Distance</div>
-                    <div className={`font-bold font-[Digital-7] ${isSmall ? "text-sm" : "text-base"} text-cyan-800 dark:text-cyan-300`}>{navigationData.distance}</div>
-                  </div>
+                {/* Largest, most readable instruction - readable in 2 seconds */}
+                <div className={`${isSmall ? "text-base" : "text-xl"} font-bold text-cyan-900 dark:text-cyan-100 leading-tight`}>
+                  {navigationData.nextStep.instruction}
                 </div>
-              </>
+              </div>
             )}
+
+            {/* Secondary: ETA & Distance - Still important but less prominent */}
+            {navigationData && (
+              <div className="flex justify-between items-center bg-cyan-100/40 dark:bg-cyan-500/8 border border-cyan-400/30 dark:border-cyan-300/15 rounded-lg p-3">
+                <div className="text-center flex-1">
+                  <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 mb-1`}>ETA</div>
+                  <div className={`font-bold font-[Digital-7] ${isSmall ? "text-base" : "text-lg"} text-cyan-800 dark:text-cyan-300`}>{navigationData.eta}</div>
+                </div>
+                <div className="w-px h-8 bg-cyan-400/30 dark:bg-cyan-300/20"></div>
+                <div className="text-center flex-1">
+                  <div className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 mb-1`}>Distance</div>
+                  <div className={`font-bold font-[Digital-7] ${isSmall ? "text-base" : "text-lg"} text-cyan-800 dark:text-cyan-300`}>{navigationData.distance}</div>
+                </div>
+              </div>
+            )}
+
+            {/* Tertiary: Current Location & Destination - Less prominent when navigating */}
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <div className="text-center">
+                <div className={`${isSmall ? "text-[9px]" : "text-[10px]"} text-cyan-700/60 dark:text-cyan-300/50 mb-1`}>Current</div>
+                <div className={`${isSmall ? "text-[10px]" : "text-xs"} font-medium text-cyan-800/80 dark:text-cyan-300/70 truncate`} title={address.street}>
+                  {address.street}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className={`${isSmall ? "text-[9px]" : "text-[10px]"} text-cyan-700/60 dark:text-cyan-300/50 mb-1`}>To</div>
+                <div className={`${isSmall ? "text-[10px]" : "text-xs"} font-medium text-cyan-800/80 dark:text-cyan-300/70 truncate`} title={destination}>
+                  {destination}
+                </div>
+              </div>
+            </div>
           </>
         )}
       </div>
 
-      {/* Bottom Status */}
+      {/* Bottom Status - Simplified for glanceable information */}
       <div className={`flex items-center justify-between ${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/70 dark:text-cyan-300/60 pt-2 border-t border-cyan-400/30 dark:border-cyan-300/20`}>
         <span className="font-medium">
-          {loading ? "⏳ Connecting..." : error ? "❌ Error" : destinationCoords ? "✓ Route Active" : "📍 Ready"}
+          {loading ? "Connecting..." : error ? "Error" : destinationCoords ? "Route Active" : "Ready"}
         </span>
-        <span>•</span>
-        <span>{destinationCoords ? "Live" : "Set destination"}</span>
+        {destinationCoords && (
+          <div className="flex items-center gap-2">
+            <span className="text-cyan-600/40 dark:text-cyan-400/30">•</span>
+            <span>Live</span>
+          </div>
+        )}
       </div>
     </div>
   );

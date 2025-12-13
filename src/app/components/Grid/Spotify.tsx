@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
 type CurrentlyPlaying = {
@@ -20,9 +20,19 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
   const [needsAuth, setNeedsAuth] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<PlayerAction | null>(null);
+  const [showLoadingSpinner, setShowLoadingSpinner] = useState(false);
+  const [interactionFeedback, setInteractionFeedback] = useState<string | null>(null);
+  const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchPlayback = useCallback(async () => {
     try {
+      // Show loading spinner if operation takes more than 2 seconds
+      // Principle: Provide quick responses
+      const loadingTimeout = setTimeout(() => {
+        setShowLoadingSpinner(true);
+      }, 2000);
+
       const res = await fetch("/api/spotify/currently-playing", {
         cache: "no-store",
         credentials: "include",
@@ -31,6 +41,8 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
       if (res.status === 401) {
         setNeedsAuth(true);
         setData(null);
+        clearTimeout(loadingTimeout);
+        setShowLoadingSpinner(false);
         return;
       }
 
@@ -51,6 +63,9 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
       setNeedsAuth(false);
       setData(json);
       setError(null);
+      
+      clearTimeout(loadingTimeout);
+      setShowLoadingSpinner(false);
     } catch (err) {
       if (!needsAuth) {
         setError(
@@ -59,6 +74,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
             : "Unable to load Spotify playback"
         );
       }
+      setShowLoadingSpinner(false);
     } finally {
       setLoading(false);
     }
@@ -66,6 +82,21 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
 
   const handleControl = useCallback(
     async (action: PlayerAction) => {
+      // Immediate visual feedback (< 0.25s) - Principle: Provide quick responses
+      const actionNames: Record<PlayerAction, string> = {
+        play: "Playing...",
+        pause: "Pausing...",
+        next: "Next track...",
+        previous: "Previous track...",
+      };
+      setInteractionFeedback(actionNames[action]);
+      if (feedbackTimeoutRef.current) {
+        clearTimeout(feedbackTimeoutRef.current);
+      }
+      feedbackTimeoutRef.current = setTimeout(() => {
+        setInteractionFeedback(null);
+      }, 250);
+
       setError(null);
       setActionLoading(action);
       try {
@@ -104,6 +135,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
         );
       } finally {
         setActionLoading(null);
+        setInteractionFeedback(null);
       }
     },
     [fetchPlayback]
@@ -118,11 +150,19 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
     };
 
     load();
+    // Update every 10 seconds for current playback info
+    // Principle: Provide timely, accurate information
     const id = setInterval(fetchPlayback, 10_000);
 
     return () => {
       mounted = false;
       clearInterval(id);
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+      }
+      if (feedbackTimeoutRef.current) {
+        clearTimeout(feedbackTimeoutRef.current);
+      }
     };
   }, [fetchPlayback]);
 
@@ -153,26 +193,51 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
         relative
       `}
     >
+      {/* Header */}
+      <div className={`flex items-center ${isSmall ? "mb-2" : "mb-3"}`}>
+        <div className="flex items-center space-x-2">
+          <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-500 dark:bg-yellow-400' : error ? 'bg-red-500 dark:bg-red-400' : needsAuth ? 'bg-gray-500 dark:bg-gray-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
+          <span className={`${isSmall ? "text-sm" : "text-base"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>SPOTIFY</span>
+        </div>
+      </div>
+
+      {/* Interaction Feedback - Principle: Provide quick responses */}
+      {interactionFeedback && (
+        <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-600 dark:text-cyan-400 mb-2 text-center transition-opacity duration-200`}>
+          {interactionFeedback}
+        </div>
+      )}
+
       {needsAuth ? (
         <div className="flex flex-1 flex-col items-center justify-center text-center space-y-4">
-          <div className="text-xl font-semibold text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_8px_rgba(0,255,255,0.5)] dark:drop-shadow-[0_0_8px_rgba(0,255,255,0.5)]">
+          {showLoadingSpinner && (
+            <div className="mb-2">
+              <div className="inline-block w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          )}
+          <div className={`${isSmall ? "text-base" : "text-lg"} font-semibold text-cyan-800 dark:text-cyan-300`}>
             Spotify not connected
           </div>
-          <p className="text-sm text-cyan-700/80 dark:text-cyan-300/60">
+          <p className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/80 dark:text-cyan-300/60`}>
             Log in to sync with your Spotify account and control playback.
           </p>
           <button
             onClick={handleLogin}
-            className="px-4 py-2 rounded-full bg-cyan-500/30 dark:bg-cyan-500/20 border border-cyan-600/50 dark:border-cyan-300/30 text-cyan-900 dark:text-cyan-300 font-semibold hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 hover:border-cyan-700 dark:hover:border-cyan-300/50 transition-colors shadow-[0_0_10px_rgba(0,255,255,0.2)] dark:shadow-[0_0_10px_rgba(0,255,255,0.2)]"
+            className={`${isSmall ? "px-5 py-2.5 text-sm" : "px-6 py-3 text-base"} rounded-lg bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100 font-bold hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 active:scale-95 transition-all shadow-lg shadow-cyan-500/20`}
+            aria-label="Log in to Spotify"
           >
             Log in to Spotify
           </button>
         </div>
       ) : (
         <>
-          {/* Album Art */}
+          {/* Album Art - Principle: Keep information glanceable */}
           <div className={`w-full aspect-square rounded-xl overflow-hidden ${isSmall ? "mb-2" : "mb-3"} border border-cyan-400/30 dark:border-cyan-200/10 shadow-[0_0_15px_rgba(0,255,255,0.1)] dark:shadow-[0_0_15px_rgba(0,255,255,0.1)]`}>
-            {data?.item?.album?.images?.[0]?.url ? (
+            {loading && showLoadingSpinner ? (
+              <div className="w-full h-full bg-neutral-200/50 dark:bg-neutral-800/50 flex items-center justify-center">
+                <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+              </div>
+            ) : data?.item?.album?.images?.[0]?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={data.item.album.images[0].url}
@@ -184,41 +249,44 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
             )}
           </div>
 
-          {/* Track Info */}
-          <div className="flex flex-col">
-            <span className={`${isSmall ? "text-xs" : "text-sm"} font-semibold truncate text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_4px_rgba(0,255,255,0.4)] dark:drop-shadow-[0_0_4px_rgba(0,255,255,0.4)]`}>
+          {/* Track Info - Principle: Convey tasks & states at a glance, readable in 2 seconds */}
+          <div className="flex flex-col mb-3">
+            <span className={`${isSmall ? "text-sm" : "text-lg"} font-bold truncate text-cyan-900 dark:text-cyan-100 leading-tight`}>
               {loading ? "Loading..." : data?.item?.name ?? "Not Playing"}
             </span>
-            <span className={`${isSmall ? "text-[10px]" : "text-xs"} text-cyan-700/80 dark:text-cyan-300/60 truncate mt-1`}>
+            <span className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-700/80 dark:text-cyan-300/70 truncate mt-1`}>
               {data?.item?.artists?.map((a) => a.name).join(", ") ?? ""}
             </span>
           </div>
 
           {/* Error Message */}
           {error && (
-            <div className={`mt-2 ${isSmall ? "text-[10px]" : "text-xs"} text-red-400/80 truncate`}>{error}</div>
+            <div className={`mb-2 ${isSmall ? "text-[10px]" : "text-xs"} text-red-400/80 truncate text-center`}>{error}</div>
           )}
 
-          {/* Player Controls */}
-          <div className={`flex items-center justify-between ${isSmall ? "mt-2" : "mt-3"}`}>
+          {/* Player Controls - Principle: Use one-handed gestures, Make buttons large and easy to click */}
+          <div className={`flex items-center justify-center gap-4 ${isSmall ? "mt-2" : "mt-3"}`}>
             <button
-              className="text-cyan-700/70 dark:text-cyan-300/60 hover:text-cyan-800 dark:hover:text-cyan-300 transition disabled:opacity-50 disabled:cursor-not-allowed hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)]"
+              className={`${isSmall ? "w-10 h-10 text-lg" : "w-12 h-12 text-xl"} text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95`}
               onClick={() => handleControl("previous")}
               disabled={actionLoading !== null}
+              aria-label="Previous track"
             >
               ⏮
             </button>
             <button
-              className="bg-cyan-500/30 dark:bg-cyan-500/20 border border-cyan-600/50 dark:border-cyan-300/30 hover:bg-cyan-500/50 dark:hover:bg-cyan-500/30 hover:border-cyan-700 dark:hover:border-cyan-300/50 text-cyan-900 dark:text-cyan-300 rounded-full w-8 h-8 flex items-center justify-center text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-[0_0_10px_rgba(0,255,255,0.2)] dark:shadow-[0_0_10px_rgba(0,255,255,0.2)]"
+              className={`${isSmall ? "w-14 h-14 text-2xl" : "w-16 h-16 text-3xl"} bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 text-cyan-900 dark:text-cyan-100 rounded-full flex items-center justify-center font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10`}
               onClick={() => handleControl(mainAction)}
               disabled={actionLoading !== null}
+              aria-label={isPlaying ? "Pause" : "Play"}
             >
               {actionLoading === mainAction ? "…" : mainIcon}
             </button>
             <button
-              className="text-cyan-700/70 dark:text-cyan-300/60 hover:text-cyan-800 dark:hover:text-cyan-300 transition disabled:opacity-50 disabled:cursor-not-allowed hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:hover:drop-shadow-[0_0_4px_rgba(0,255,255,0.5)]"
+              className={`${isSmall ? "w-10 h-10 text-lg" : "w-12 h-12 text-xl"} text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95`}
               onClick={() => handleControl("next")}
               disabled={actionLoading !== null}
+              aria-label="Next track"
             >
               ⏭
             </button>
