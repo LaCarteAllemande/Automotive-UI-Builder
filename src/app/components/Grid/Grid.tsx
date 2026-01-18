@@ -16,26 +16,46 @@ interface GridProps {
   rows: number;
   cols: number;
   grid: Cell[][];
-  highlightCells: CellHighlight[]; 
+  highlightCells: CellHighlight[];
   invalidCells: CellHighlight[];
   showCells: boolean;
+  showGridOverlay?: boolean;
   onRemoveComponent?: (row: number, col: number) => void;
 }
 
 
-export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, onRemoveComponent }: GridProps) {
+export default function Grid({ rows, cols, grid, highlightCells, invalidCells, showCells, showGridOverlay, onRemoveComponent }: GridProps) {
   return (
-    // TODO: check if vertical margin is needed (py-45) 
-    <div
-    className="grid gap-[30px] w-full h-full p-4 px-[45px] py-[45px] transition-all duration-500 overflow-hidden box-border max-w-full"
-      style={{
-        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-      }}
-    >
-{grid.map((row, r) =>
-  row.map((cell, c) => renderCell(cell, r, c))
-)}
+    <div className="relative w-full h-full">
+      {/* Grid overlay at 10% opacity */}
+      {showGridOverlay && (
+        <div
+          className="absolute inset-0 grid gap-[30px] p-4 px-[45px] py-[45px] pointer-events-none z-10"
+          style={{
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+          }}
+        >
+          {Array.from({ length: rows * cols }).map((_, i) => (
+            <div
+              key={i}
+              className="border border-white/10 bg-white/5 rounded"
+            />
+          ))}
+        </div>
+      )}
+      {/* Main grid */}
+      <div
+        className="grid gap-[30px] w-full h-full p-4 px-[45px] py-[45px] transition-all duration-500 overflow-hidden box-border max-w-full"
+        style={{
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+        }}
+      >
+        {grid.map((row, r) =>
+          row.map((cell, c) => renderCell(cell, r, c))
+        )}
+      </div>
     </div>
   );
   function renderCell(cell: Cell, r: number, c: number) {
