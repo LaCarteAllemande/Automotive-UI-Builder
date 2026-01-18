@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
 interface TemperatureGaugeProps extends ComponentInterface {
@@ -9,11 +9,29 @@ interface TemperatureGaugeProps extends ComponentInterface {
 }
 
 export const Temperature: React.FC<TemperatureGaugeProps> = ({
-    span,
     minTemp = -20,
     maxTemp = 50,
 }) => {
-    const [temp, setTemp] = useState(20); // initial temperature
+    const [temp, setTemp] = useState(20);
+    const [size, setSize] = useState({ width: 200, height: 300 });
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Measure container and update size
+    useEffect(() => {
+        const updateSize = () => {
+            if (containerRef.current) {
+                const { width, height } = containerRef.current.getBoundingClientRect();
+                setSize({ width, height });
+            }
+        };
+
+        updateSize();
+        const resizeObserver = new ResizeObserver(updateSize);
+        if (containerRef.current) {
+            resizeObserver.observe(containerRef.current);
+        }
+        return () => resizeObserver.disconnect();
+    }, []);
 
     // Simulate changing temperature
     useEffect(() => {
@@ -25,26 +43,36 @@ export const Temperature: React.FC<TemperatureGaugeProps> = ({
         return () => clearInterval(interval);
     }, [minTemp, maxTemp]);
 
-    const isSmall = span?.width === 1;
+    // Scale factor based on smaller dimension
+    const scale = Math.min(size.width, size.height) / 200;
 
     // Map temperature to fill %
     const fillPercent = ((temp - minTemp) / (maxTemp - minTemp)) * 100;
 
+    // Tube width scales with container width, clamped to reasonable range
+    const tubeWidth = Math.max(20, Math.min(size.width * 0.25, 60));
+
     return (
         <div
-            className="flex items-center justify-center w-full h-full"
+            ref={containerRef}
+            className="flex items-center justify-center w-full h-full overflow-hidden"
         >
             <div
-                className="relative w-full h-full flex items-center justify-center "
+                className="relative flex flex-col items-center justify-center"
+                style={{ width: size.width * 0.9, height: size.height * 0.9 }}
             >
                 {/* Temperature tube */}
                 <div
-                    className={(span?.height === 2 ? "w-2/5" : "w-1/5") + " relative  h-4/5 rounded-full overflow-hidden  border-1 border-white/30 shadow-md shadow-white/10"}
+                    className="relative rounded-full overflow-hidden border border-white/30 shadow-md shadow-white/10"
+                    style={{
+                        width: tubeWidth,
+                        height: "75%",
+                    }}
                 >
                     {/* fill level */}
                     <div
                         className={
-                            "absolute bottom-0 left-0 w-full border-t  " +
+                            "absolute bottom-0 left-0 w-full border-t " +
                             (temp < 0
                                 ? "bg-indigo-900/10"
                                 : temp < 25
@@ -60,12 +88,12 @@ export const Temperature: React.FC<TemperatureGaugeProps> = ({
 
                 {/* Temperature value */}
                 <div
-                    className="absolute bottom-3 text-center"
+                    className="text-center mt-2"
                     style={{
                         color: "white",
                         fontFamily: "monospace",
-                        fontSize: isSmall ? 18 : 28,
-                        letterSpacing: "2px",
+                        fontSize: Math.max(12, 20 * scale),
+                        letterSpacing: `${Math.max(1, 2 * scale)}px`,
                         textShadow: "0 0 8px rgba(0,80,255,0.5)",
                     }}
                 >

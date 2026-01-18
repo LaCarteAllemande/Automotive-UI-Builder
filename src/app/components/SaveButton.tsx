@@ -8,11 +8,11 @@ import { FiSave } from "react-icons/fi";
 import { CellState } from "./models/CellState";
 import { Info } from "lucide-react";
 import { saveLayout } from "../utils/DatabaseManager";
+import { ActionButton } from "./ActionButton";
 
 export const SaveButton: React.FC<{ grid: Cell[][] }> = ({ grid }) => {
-  
+
   const isDefaultGrid = () => {
-    // Grid considered default if every cell is either null or state === "enabled"
     return grid.flat().every(cell => cell === null || cell.state === CellState.Enable);
   };
 
@@ -27,7 +27,7 @@ export const SaveButton: React.FC<{ grid: Cell[][] }> = ({ grid }) => {
 
       await saveLayout(grid, uuidv4());
       console.log("here");
-      
+
       toast.success("Layout saved successfully!");
     } catch (error) {
       console.error(error);
@@ -36,19 +36,8 @@ export const SaveButton: React.FC<{ grid: Cell[][] }> = ({ grid }) => {
   };
 
   return (
-    <button
-      onClick={handleSave}
-      className="
-        flex items-center justify-center
-        w-12 h-12
-        rounded-lg
-        border border-cyan-200/10
-        shadow-[0_0_20px_rgba(0,255,255,0.05)]
-        cursor-pointer
-      "
-      title="Save layout"
-    >
-      <FiSave className="w-7 h-7 stroke-cyan-300" />
-    </button>
+    <ActionButton onClick={handleSave} title="Save layout">
+      <FiSave className="w-5 h-5" />
+    </ActionButton>
   );
 };
