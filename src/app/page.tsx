@@ -12,6 +12,8 @@ import { LayoutModal } from "./components/LayoutModal";
 import { DroppableData } from "./components/Grid/GridCell";
 import { DraggableData } from "./components/Grid/ComponentContainer";
 import { DragStartEvent } from "../../node_modules/@dnd-kit/core/dist/index";
+import { LayoutActionsProvider } from "./contexts/LayoutActionsContext";
+import { ChatPanel } from "./components/Chat/ChatPanel";
 
 const NB_ROWS = 3;
 const NB_COLS = 7;
@@ -393,46 +395,52 @@ export default function Home() {
   };
 
   return (
-    <DndContext
-      key={dndKey}
-      sensors={sensors}
-      onDragStart={(event: DragStartEvent) => {
-        setIsDragging(true);
-        setHighlightCells([]);
-        setInvalidCells([]);
-
-        const foundItem = paletteItems.find(i => i.id === event.active.id);
-        if (foundItem) {
-          setActiveItem(foundItem);
-          setShowCells(true);
-        }
-      }}
-      onDragMove={handleHover}
-      onDragEnd={(event: DragEndEvent) => {
-        try {
-          const { active, over } = event;
-          if (over) {
-            const data = over.data.current as DroppableData;
-
-            const { row, col } = data;
-            if (!activeItem) {
-              const data = active.data.current as DraggableData;
-              if (!data) {return}
-              const fromRow = data.fromRow!;
-              const fromCol = data.fromCol!;
-              const cell = data.cell!;
-              handleRelocateComponent(fromRow, fromCol, row, col, cell);
-            } else {
-              handleDrop(activeItem, row, col);
-            }
-          }
-        } finally {
-          resetDragState();
-        }
-      }}
-      onDragCancel={resetDragState}
+    <LayoutActionsProvider
+      grid={grid}
+      setGrid={setGrid}
+      paletteItems={paletteItems}
+      setPaletteItems={setPaletteItems}
     >
-      <main className="h-screen w-full flex flex-col overflow-hidden bg-[#0a0a0a]">
+      <DndContext
+        key={dndKey}
+        sensors={sensors}
+        onDragStart={(event: DragStartEvent) => {
+          setIsDragging(true);
+          setHighlightCells([]);
+          setInvalidCells([]);
+
+          const foundItem = paletteItems.find(i => i.id === event.active.id);
+          if (foundItem) {
+            setActiveItem(foundItem);
+            setShowCells(true);
+          }
+        }}
+        onDragMove={handleHover}
+        onDragEnd={(event: DragEndEvent) => {
+          try {
+            const { active, over } = event;
+            if (over) {
+              const data = over.data.current as DroppableData;
+
+              const { row, col } = data;
+              if (!activeItem) {
+                const data = active.data.current as DraggableData;
+                if (!data) {return}
+                const fromRow = data.fromRow!;
+                const fromCol = data.fromCol!;
+                const cell = data.cell!;
+                handleRelocateComponent(fromRow, fromCol, row, col, cell);
+              } else {
+                handleDrop(activeItem, row, col);
+              }
+            }
+          } finally {
+            resetDragState();
+          }
+        }}
+        onDragCancel={resetDragState}
+      >
+        <main className="h-screen w-full flex flex-col overflow-hidden bg-[#0a0a0a]">
       
               { showModal && (
                 <LayoutModal setShowModal={setShowModal} setGrid={updateLayout} />
@@ -493,8 +501,10 @@ export default function Home() {
 
           </div>
         )}
-      </main>
-    </DndContext>
+        </main>
+      </DndContext>
+      <ChatPanel />
+    </LayoutActionsProvider>
   );
 
 
