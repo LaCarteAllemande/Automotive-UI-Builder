@@ -8,6 +8,7 @@ import { Cell } from "./components/models/Cell";
 import { ComponentData } from "./components/models/ComponentData";
 import { SaveButton } from "./components/SaveButton";
 import { ImportButton } from "./components/ImportButton";
+import { ActionButton } from "./components/ActionButton";
 import { LayoutModal } from "./components/LayoutModal";
 import { DroppableData } from "./components/Grid/GridCell";
 import { DraggableData } from "./components/Grid/ComponentContainer";
@@ -31,6 +32,7 @@ export default function Home() {
   const [dndKey, setDndKey] = useState(0);
   const [paletteItems, setPaletteItems] = useState<ComponentData[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [showGridOverlay, setShowGridOverlay] = useState(false);
 
   const paletteHeight = isPaletteVisible ? bottomHeight : 0;
 
@@ -408,11 +410,11 @@ export default function Home() {
           setIsDragging(true);
           setHighlightCells([]);
           setInvalidCells([]);
+          setShowCells(true);
 
           const foundItem = paletteItems.find(i => i.id === event.active.id);
           if (foundItem) {
             setActiveItem(foundItem);
-            setShowCells(true);
           }
         }}
         onDragMove={handleHover}
@@ -458,6 +460,7 @@ export default function Home() {
             highlightCells={highlightCells}
             invalidCells={invalidCells}
             showCells={showCells}
+            showGridOverlay={showGridOverlay}
             onRemoveComponent={handleRemoveComponent}
           />
         </div>
@@ -489,16 +492,22 @@ export default function Home() {
               </button>
             </div>
 
-            <Palette components={paletteItems} />
-            {/* SAVE */}
-            <div className="   gap-2   absolute bottom-1 right-1  z-100
-      flex items-center justify-center 
-      p-4">
+            <Palette components={paletteItems}>
+              <ActionButton onClick={() => setShowGridOverlay(prev => !prev)} title="Toggle grid overlay">
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 9h16M4 15h16M9 4v16M15 4v16" />
+                </svg>
+              </ActionButton>
               <SaveButton grid={grid} />
               <ImportButton setShowModal={setShowModal}/>
-              
-            </div>
-
+            </Palette>
           </div>
         )}
         </main>
