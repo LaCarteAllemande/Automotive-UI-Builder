@@ -79,7 +79,7 @@ export async function POST(req: Request) {
   } = await req.json();
 
   const result = streamText({
-    model: openrouter("anthropic/claude-sonnet-4"),
+    model: openrouter("anthropic/claude-sonnet-4.5"),
     system: SYSTEM_PROMPT,
     messages: convertToModelMessages(messages),
     stopWhen: stepCountIs(5),
