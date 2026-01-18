@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
@@ -15,11 +15,25 @@ export function ChatPanel() {
   const [input, setInput] = useState("");
   const { placeComponent, removeComponent, moveComponent, getGridState, paletteItems } = useLayoutActions();
 
+  // Use refs to always have access to latest values
+  const getGridStateRef = useRef(getGridState);
+  const paletteItemsRef = useRef(paletteItems);
+  const placeComponentRef = useRef(placeComponent);
+  const removeComponentRef = useRef(removeComponent);
+  const moveComponentRef = useRef(moveComponent);
+
+  // Update refs on every render
+  getGridStateRef.current = getGridState;
+  paletteItemsRef.current = paletteItems;
+  placeComponentRef.current = placeComponent;
+  removeComponentRef.current = removeComponent;
+  moveComponentRef.current = moveComponent;
+
   const transport = useMemo(() => new DefaultChatTransport({
     api: "/api/chat",
     body: () => ({
-      gridState: getGridState(),
-      paletteItems: paletteItems.map(item => ({
+      gridState: getGridStateRef.current(),
+      paletteItems: paletteItemsRef.current.map(item => ({
         id: item.id,
         label: item.label,
         maxW: item.maxW,
@@ -27,7 +41,7 @@ export function ChatPanel() {
         inUse: item.inUse,
       })),
     }),
-  }), [getGridState, paletteItems]);
+  }), []);
 
   const { messages, sendMessage, addToolOutput, setMessages, status } = useChat({
     transport,
@@ -42,7 +56,7 @@ export function ChatPanel() {
 
       switch (toolCall.toolName) {
         case "placeComponent": {
-          const success = placeComponent(
+          const result = placeComponentRef.current(
             input.componentId as string,
             input.row as number,
             input.col as number
@@ -51,34 +65,24 @@ export function ChatPanel() {
           addToolOutput({
             tool: "placeComponent",
             toolCallId: toolCall.toolCallId,
-            output: {
-              success,
-              message: success
-                ? `Placed ${input.componentId} at row ${input.row}, column ${input.col}`
-                : `Failed to place ${input.componentId} at row ${input.row}, column ${input.col}`,
-            },
+            output: result,
           });
           break;
         }
         case "removeComponent": {
-          const success = removeComponent(
+          const result = removeComponentRef.current(
             input.row as number,
             input.col as number
           );
           addToolOutput({
             tool: "removeComponent",
             toolCallId: toolCall.toolCallId,
-            output: {
-              success,
-              message: success
-                ? `Removed component at row ${input.row}, column ${input.col}`
-                : `No component found at row ${input.row}, column ${input.col}`,
-            },
+            output: result,
           });
           break;
         }
         case "moveComponent": {
-          const success = moveComponent(
+          const result = moveComponentRef.current(
             input.fromRow as number,
             input.fromCol as number,
             input.toRow as number,
@@ -87,12 +91,7 @@ export function ChatPanel() {
           addToolOutput({
             tool: "moveComponent",
             toolCallId: toolCall.toolCallId,
-            output: {
-              success,
-              message: success
-                ? `Moved component from (${input.fromRow}, ${input.fromCol}) to (${input.toRow}, ${input.toCol})`
-                : `Failed to move component from (${input.fromRow}, ${input.fromCol}) to (${input.toRow}, ${input.toCol})`,
-            },
+            output: result,
           });
           break;
         }
