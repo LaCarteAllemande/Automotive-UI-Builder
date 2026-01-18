@@ -27,7 +27,7 @@ export default function Grid({ rows, cols, grid, highlightCells, invalidCells, s
   return (
     // TODO: check if vertical margin is needed (py-45) 
     <div
-    className="grid gap-[30px] w-full h-full p-4 mx-[45px] py-[45px] transition-all duration-500 overflow-hidden"
+    className="grid gap-[30px] w-full h-full p-4 px-[45px] py-[45px] transition-all duration-500 overflow-hidden box-border max-w-full"
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,

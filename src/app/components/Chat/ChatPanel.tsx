@@ -115,7 +115,7 @@ export function ChatPanel() {
       {/* Toggle button */}
       <button
         onClick={() => setIsOpen(prev => !prev)}
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-gray-900/80 backdrop-blur-sm border border-cyan-200/20 border-r-0 rounded-l-lg px-2 py-4 transition-all duration-300 hover:bg-gray-800/80"
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-gray-900/80 backdrop-blur-sm border border-cyan-200/20 border-r-0 rounded-l-lg px-2 py-4 transition-[right] duration-500 ease-in-out hover:bg-gray-800/80"
         style={{ right: isOpen ? "350px" : "0" }}
       >
         <svg

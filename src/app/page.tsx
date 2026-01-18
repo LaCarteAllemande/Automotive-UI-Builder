@@ -447,7 +447,7 @@ export default function Home() {
               )}
         {/* GRID */}
         <div
-          className={`flex  items-center  min-h-[720px] min-w-[1920px] max-h-[1080px] transition-[height] duration-500 ease-in-out
+          className={`flex items-center w-full min-h-[720px] max-h-[1080px] transition-[height] duration-500 ease-in-out
           `}
           style={{ height: `calc(100% - ${paletteHeight}px)` }}
         >
