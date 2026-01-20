@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UIMessage } from "@ai-sdk/react";
 import ReactMarkdown from "react-markdown";
 
@@ -25,7 +25,12 @@ interface TextPart {
   text: string;
 }
 
-type MessagePart = TextPart | ToolPart;
+interface ReasoningPart {
+  type: "reasoning";
+  text: string;
+}
+
+type MessagePart = TextPart | ToolPart | ReasoningPart;
 
 const toolDisplayNames: Record<string, string> = {
   listComponents: "List components",
@@ -77,6 +82,44 @@ function ToolCallBubble({ toolPart }: { toolPart: ToolPart }) {
   );
 }
 
+function ReasoningBubble({ text }: { text: string }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Truncate reasoning for preview
+  const previewLength = 100;
+  const isLong = text.length > previewLength;
+  const previewText = isLong ? text.slice(0, previewLength) + "..." : text;
+
+  return (
+    <div className="flex justify-start">
+      <div className="max-w-[85%] rounded-lg px-3 py-2 bg-purple-900/20 border border-purple-500/30">
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="flex items-center gap-2 text-xs text-purple-300 hover:text-purple-200 transition-colors w-full text-left"
+        >
+          <svg
+            className={`w-3 h-3 transition-transform ${isExpanded ? "rotate-90" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+          <span className="font-medium">Thinking</span>
+          {!isExpanded && isLong && (
+            <span className="text-purple-400/60 truncate flex-1">{previewText}</span>
+          )}
+        </button>
+        {isExpanded && (
+          <div className="mt-2 text-xs text-purple-200/80 pl-5 whitespace-pre-wrap">
+            {text}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function TextBubble({ text, role }: { text: string; role: string }) {
   return (
     <div className={`flex ${role === "user" ? "justify-end" : "justify-start"}`}>
@@ -103,6 +146,10 @@ function isTextPart(part: MessagePart): part is TextPart {
   return part.type === "text";
 }
 
+function isReasoningPart(part: MessagePart): part is ReasoningPart {
+  return part.type === "reasoning";
+}
+
 // Group consecutive text parts and render parts in order
 function renderMessageParts(message: UIMessage) {
   const elements: React.ReactNode[] = [];
@@ -124,6 +171,12 @@ function renderMessageParts(message: UIMessage) {
   for (const part of message.parts) {
     if (isTextPart(part as MessagePart)) {
       currentTextGroup.push((part as TextPart).text);
+    } else if (isReasoningPart(part as MessagePart)) {
+      flushTextGroup();
+      const reasoningPart = part as ReasoningPart;
+      elements.push(
+        <ReasoningBubble key={`${message.id}-reasoning-${keyIndex++}`} text={reasoningPart.text} />
+      );
     } else if (isToolPart(part as MessagePart)) {
       flushTextGroup();
       const toolPart = part as unknown as ToolPart;

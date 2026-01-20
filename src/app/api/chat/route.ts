@@ -8,8 +8,12 @@ import {
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { z } from "zod";
 
-// Allow streaming responses up to 30 seconds
-export const maxDuration = 30;
+// Thinking mode configuration
+const THINKING_ENABLED = false;
+const THINKING_BUDGET_TOKENS = 10000; // Adjust based on complexity needs
+
+// Allow streaming responses up to 60 seconds (thinking takes longer)
+export const maxDuration = 60;
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY!,
@@ -83,6 +87,17 @@ export async function POST(req: Request) {
     system: SYSTEM_PROMPT,
     messages: convertToModelMessages(messages),
     stopWhen: stepCountIs(5),
+    // Enable extended thinking for better reasoning about layout decisions
+    // OpenRouter uses providerOptions.openrouter.reasoning for Claude thinking
+    ...(THINKING_ENABLED ? {
+      providerOptions: {
+        openrouter: {
+          reasoning: {
+            max_tokens: THINKING_BUDGET_TOKENS,
+          },
+        },
+      },
+    } : {}),
     tools: {
       listComponents: tool({
         description: "List all available components and whether they are currently in use on the grid",
@@ -153,5 +168,8 @@ export async function POST(req: Request) {
     },
   });
 
-  return result.toUIMessageStreamResponse();
+  return result.toUIMessageStreamResponse({
+    // Stream reasoning/thinking content to the client
+    sendReasoning: THINKING_ENABLED,
+  });
 }

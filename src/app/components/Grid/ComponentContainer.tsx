@@ -60,7 +60,7 @@ export const ComponentContainer: React.FC<ComponentContainerProps> = ({
         gridRowEnd: span ? `span ${span.height}` : undefined,
         ...style,
       }}
-      className={` group cursor-grab active:cursor-grabbing relative`}
+      className={`group cursor-grab active:cursor-grabbing relative overflow-x-auto overflow-y-hidden`}
       {...listeners}
       {...attributes}
     >
