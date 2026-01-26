@@ -33,7 +33,15 @@ export async function GET(request: Request) {
     }
 
     // Map predictions to a simpler format
-    const suggestions = (data.predictions || []).map((prediction: any) => ({
+    interface GooglePrediction {
+      description: string;
+      place_id: string;
+      structured_formatting?: {
+        main_text?: string;
+        secondary_text?: string;
+      };
+    }
+    const suggestions = (data.predictions || []).map((prediction: GooglePrediction) => ({
       description: prediction.description,
       placeId: prediction.place_id,
       mainText: prediction.structured_formatting?.main_text || prediction.description,

@@ -12,7 +12,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
   maxSpeed = 200,
 }) => {
   const [speed, setSpeed] = useState(0);
-  const [size, setSize] = useState(200);
+  const [sizePx, setSizePx] = useState(200);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Measure container and update size
@@ -20,10 +20,20 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
     const updateSize = () => {
       if (containerRef.current) {
         const { width, height } = containerRef.current.getBoundingClientRect();
-        // Use the smaller dimension to ensure it fits, leave room for the readout
-        const availableHeight = height - 40; // Reserve space for km/h text
-        const newSize = Math.min(width * 0.9, availableHeight * 1.6);
-        setSize(Math.max(100, newSize)); // Minimum size of 100px
+        // Reserve space for header (SPEED label) and footer (km/h readout)
+        const headerHeight = span?.width === 1 && span?.height === 1 ? 30 : span?.width === 1 || span?.height === 1 ? 40 : 50;
+        const footerHeight = span?.width === 1 && span?.height === 1 ? 30 : span?.width === 1 || span?.height === 1 ? 40 : 50;
+        const availableHeight = height - headerHeight - footerHeight;
+        
+        // Use the smaller dimension to ensure it fits, with some padding
+        const maxWidth = width * 0.85; // 85% of width for padding
+        const maxHeight = availableHeight * 0.9; // 90% of available height
+        const newSize = Math.min(maxWidth, maxHeight);
+        
+        // Set minimum and maximum sizes based on span
+        const minSize = span?.width === 1 && span?.height === 1 ? 100 : span?.width === 1 || span?.height === 1 ? 140 : 200;
+        const maxSize = span?.width === 1 && span?.height === 1 ? 120 : span?.width === 1 || span?.height === 1 ? 180 : 350;
+        setSizePx(Math.max(minSize, Math.min(maxSize, newSize)));
       }
     };
 
@@ -33,7 +43,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
       resizeObserver.observe(containerRef.current);
     }
     return () => resizeObserver.disconnect();
-  }, []);
+  }, [span]);
 
   // Animate speed randomly
   useEffect(() => {
@@ -45,7 +55,6 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
 
   const isVerySmall = span?.width === 1 && span?.height === 1;
   const isSmall = span?.width === 1 || span?.height === 1;
-  const sizePx = isVerySmall ? 100 : isSmall ? 160 : 450;
   const radius = sizePx / 2;
 
   const minAngle = -120;
@@ -59,7 +68,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black overflow-hidden"
+      className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black overflow-hidden p-2"
     >
       <div
         className={`flex items-center shrink-0 ${isVerySmall ? "mb-2 mt-2" : isSmall ? "mb-3 mt-3" : "mb-4 mt-4"}`}
@@ -76,10 +85,13 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
         </div>
       </div>
       <div
-        className="relative rounded-full flex-shrink-0"
+        className="relative flex-shrink-0"
         style={{
           width: sizePx,
-          height: radius + (isVerySmall ? 10 : 20),
+          height: radius + (isVerySmall ? 10 : isSmall ? 15 : 20),
+          maxWidth: 'calc(100% - 16px)',
+          maxHeight: 'calc(100% - 16px)',
+          overflow: 'hidden',
         }}
       >
         {/* Tick marks */}
