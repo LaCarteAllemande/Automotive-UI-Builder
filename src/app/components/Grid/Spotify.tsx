@@ -179,6 +179,12 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
   const mainIcon = isPlaying ? "⏸" : "▶";
 
   const isSmall = span?.height === 1;
+  // Hide album art when not 2x2 to prevent overflow (1x1, 1x2, 2x1)
+  const hideAlbumArt = !(span?.width === 2 && span?.height === 2);
+  // For 1x2 (narrow but tall), stack buttons vertically
+  const isTallNarrow = span?.width === 1 && span?.height === 2;
+  // For 2x1 (wide but short), need compact layout
+  const isWideShort = span?.width === 2 && span?.height === 1;
 
   return (
     <div 
@@ -189,21 +195,21 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
         shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10
         bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black
         text-cyan-700 dark:text-cyan-300
-        ${isSmall ? "p-3" : "p-4"}
+        ${isWideShort ? "p-2" : isSmall ? "p-3" : "p-4"}
         relative
       `}
     >
       {/* Header */}
-      <div className={`flex items-center ${isSmall ? "mb-2" : "mb-3"}`}>
+      <div className={`flex items-center ${isWideShort ? "mb-0.5" : isSmall ? "mb-2" : "mb-3"}`}>
         <div className="flex items-center space-x-2">
           <div className={`w-2 h-2 rounded-full ${loading ? 'bg-yellow-500 dark:bg-yellow-400' : error ? 'bg-red-500 dark:bg-red-400' : needsAuth ? 'bg-gray-500 dark:bg-gray-400' : 'bg-cyan-600 dark:bg-cyan-400'} shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
-          <span className={`${isSmall ? "text-sm" : "text-base"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>SPOTIFY</span>
+          <span className={`${isWideShort ? "text-xs" : isSmall ? "text-sm" : "text-base"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>SPOTIFY</span>
         </div>
       </div>
 
       {/* Interaction Feedback - Principle: Provide quick responses */}
       {interactionFeedback && (
-        <div className={`${isSmall ? "text-xs" : "text-sm"} text-cyan-600 dark:text-cyan-400 mb-2 text-center transition-opacity duration-200`}>
+        <div className={`${isWideShort ? "text-[10px] mb-0.5" : isSmall ? "text-xs mb-2" : "text-sm mb-2"} text-cyan-600 dark:text-cyan-400 text-center transition-opacity duration-200`}>
           {interactionFeedback}
         </div>
       )}
@@ -232,40 +238,43 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
       ) : (
         <>
           {/* Album Art - Principle: Keep information glanceable */}
-          <div className={`w-full aspect-square rounded-xl overflow-hidden ${isSmall ? "mb-2" : "mb-3"} border border-cyan-400/30 dark:border-cyan-200/10 shadow-[0_0_15px_rgba(0,255,255,0.1)] dark:shadow-[0_0_15px_rgba(0,255,255,0.1)]`}>
-            {loading && showLoadingSpinner ? (
-              <div className="w-full h-full bg-neutral-200/50 dark:bg-neutral-800/50 flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
-              </div>
-            ) : data?.item?.album?.images?.[0]?.url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.item.album.images[0].url}
-                alt="Album Art"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full bg-neutral-200/50 dark:bg-neutral-800/50" />
-            )}
-          </div>
+          {/* Hide album art when 2x1 or 1x2 to prevent overflow */}
+          {!hideAlbumArt && (
+            <div className={`w-full aspect-square rounded-xl overflow-hidden ${isSmall ? "mb-2" : "mb-3"} border border-cyan-400/30 dark:border-cyan-200/10 shadow-[0_0_15px_rgba(0,255,255,0.1)] dark:shadow-[0_0_15px_rgba(0,255,255,0.1)]`}>
+              {loading && showLoadingSpinner ? (
+                <div className="w-full h-full bg-neutral-200/50 dark:bg-neutral-800/50 flex items-center justify-center">
+                  <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              ) : data?.item?.album?.images?.[0]?.url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={data.item.album.images[0].url}
+                  alt="Album Art"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-neutral-200/50 dark:bg-neutral-800/50" />
+              )}
+            </div>
+          )}
 
-          <div className="flex flex-col mb-3">
-            <span className={`${isSmall ? "text-lg" : "auto-text-primary"} font-bold truncate text-cyan-900 dark:text-cyan-100 leading-tight`}>
+          <div className={`flex flex-col ${isWideShort ? "mb-0.5" : "mb-3"}`}>
+            <span className={`${isSmall ? "text-lg" : isWideShort ? "text-sm" : "auto-text-primary"} font-bold truncate text-cyan-900 dark:text-cyan-100 ${isWideShort ? "leading-tight" : "leading-tight"}`}>
               {loading ? "Loading..." : data?.item?.name ?? "Not Playing"}
             </span>
-            <span className={`${isSmall ? "text-sm" : "auto-text-secondary"} text-cyan-700/80 dark:text-cyan-300/70 truncate mt-1`}>
+            <span className={`${isSmall ? "text-sm" : isWideShort ? "text-[10px]" : "auto-text-secondary"} text-cyan-700/80 dark:text-cyan-300/70 truncate ${isWideShort ? "mt-0" : "mt-1"}`}>
               {data?.item?.artists?.map((a) => a.name).join(", ") ?? ""}
             </span>
           </div>
 
           {/* Error Message */}
           {error && (
-            <div className={`mb-2 ${isSmall ? "text-[10px]" : "text-xs"} text-red-400/80 truncate text-center`}>{error}</div>
+            <div className={`${isWideShort ? "mb-0.5" : "mb-2"} ${isSmall ? "text-[10px]" : "text-xs"} text-red-400/80 truncate text-center`}>{error}</div>
           )}
 
-          <div className={`flex items-center justify-center auto-gap ${isSmall ? "mt-2" : "mt-3"}`}>
+          <div className={`flex items-center justify-center ${isWideShort || isTallNarrow ? "gap-2" : "auto-gap"} ${isWideShort ? "mt-0.5" : isSmall ? "mt-2" : "mt-3"} ${isTallNarrow ? "flex-col" : "flex-row"}`}>
             <button
-              className={`auto-touch-target text-xl text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 auto-focus`}
+              className={`${isTallNarrow || isWideShort ? "auto-touch-target text-xl" : "auto-touch-target text-xl"} text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 auto-focus`}
               onClick={() => handleControl("previous")}
               disabled={actionLoading !== null}
               aria-label="Previous track"
@@ -273,7 +282,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
               ⏮
             </button>
             <button
-              className={`auto-touch-target-lg text-3xl bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 text-cyan-900 dark:text-cyan-100 rounded-full flex items-center justify-center font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10 auto-focus`}
+              className={`${isTallNarrow || isWideShort ? "auto-touch-target text-2xl" : "auto-touch-target-lg text-3xl"} bg-cyan-500/40 dark:bg-cyan-500/30 border-2 border-cyan-600/60 dark:border-cyan-400/50 hover:bg-cyan-500/60 dark:hover:bg-cyan-500/40 hover:border-cyan-700 dark:hover:border-cyan-400 text-cyan-900 dark:text-cyan-100 rounded-full flex items-center justify-center font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 shadow-lg shadow-cyan-500/20 dark:shadow-cyan-500/10 auto-focus`}
               onClick={() => handleControl(mainAction)}
               disabled={actionLoading !== null}
               aria-label={isPlaying ? "Pause" : "Play"}
@@ -281,7 +290,7 @@ export const Spotify: React.FC<ComponentInterface> = ({ span }) => {
               {actionLoading === mainAction ? "…" : mainIcon}
             </button>
             <button
-              className={`auto-touch-target text-xl text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 auto-focus`}
+              className={`${isTallNarrow || isWideShort ? "auto-touch-target text-xl" : "auto-touch-target text-xl"} text-cyan-700/80 dark:text-cyan-300/70 hover:text-cyan-900 dark:hover:text-cyan-100 bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 rounded-full flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 auto-focus`}
               onClick={() => handleControl("next")}
               disabled={actionLoading !== null}
               aria-label="Next track"

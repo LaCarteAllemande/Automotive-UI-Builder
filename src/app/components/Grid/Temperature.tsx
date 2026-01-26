@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import React, { useEffect, useState, useRef } from "react";
+
 import { ComponentInterface } from "../models/ComponentInterface";
 
 interface WeatherData {
@@ -27,6 +27,7 @@ interface TemperatureGaugeProps extends ComponentInterface {
 export const Temperature: React.FC<TemperatureGaugeProps> = ({
   minTemp = -20,
   maxTemp = 50,
+  span,
 }) => {
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);

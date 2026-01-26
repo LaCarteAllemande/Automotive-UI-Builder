@@ -33,6 +33,8 @@ export default function Home() {
   const [paletteItems, setPaletteItems] = useState<ComponentData[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [showGridOverlay, setShowGridOverlay] = useState(false);
+  const [shiftHeld, setShiftHeld] = useState(false);
+  const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const paletteHeight = isPaletteVisible ? bottomHeight : 0;
 
@@ -159,6 +161,37 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Track Shift key for smallest-size placement mode
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') {
+        setShiftHeld(true);
+      }
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') {
+        setShiftHeld(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  // Track mouse position for position-based sizing
+  useEffect(() => {
+    const handleMouseMove = (event: MouseEvent) => {
+      setMousePos({ x: event.clientX, y: event.clientY });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
 
 
   // Detect screen size
@@ -178,7 +211,9 @@ export default function Home() {
       .then((data) => {
         const items = data.map((item: ComponentData) => ({
           ...item,
-          inUse: false,   // add default value
+          width: item.maxW || 1,   // default to maxW
+          height: item.maxH || 1,  // default to maxH
+          inUse: false,
         }));
         setPaletteItems(items);
       });
@@ -214,14 +249,17 @@ export default function Home() {
 
   // DROP
   const handleDrop = (component: ComponentData, row: number, col: number) => {
-    console.log("DROP", component.id, component.width, component.height, activeItem)
+    // Ensure we have valid dimensions (fallback to 1x1 if undefined)
+    const dropWidth = component.width || 1;
+    const dropHeight = component.height || 1;
+    console.log("DROP", component.id, dropWidth, dropHeight, activeItem)
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
       if (newGrid[row]![col]!.state === CellState.Occupied) return newGrid;
-      newGrid[row][col] = { id: component.id, width: component.width, height: component.height, state: CellState.Occupied };
+      newGrid[row][col] = { id: component.id, width: dropWidth, height: dropHeight, state: CellState.Occupied };
       console.log(row, col, "disabled ")
-      for (let r = row; r < row + component.height; r++) {
-        for (let c = col; c < col + component.width; c++) {
+      for (let r = row; r < row + dropHeight; r++) {
+        for (let c = col; c < col + dropWidth; c++) {
           // before doing anything else we check if we are not exceed the grid
           if (r < NB_ROWS && c < NB_COLS) {
             if ((r != row || c != col) && newGrid[r][c]) {
@@ -235,6 +273,33 @@ export default function Home() {
       return newGrid;
     });
 
+  };
+
+  // Determine desired size based on mouse position relative to cell boundaries
+  // Drop on center → 1x1, near right edge → 2x1, near bottom edge → 1x2, near corner → 2x2
+  const getDesiredSizeFromPosition = (row: number, col: number, maxW: number, maxH: number): { width: number; height: number } => {
+    const cellElement = document.getElementById(`cell-${row}-${col}`);
+    if (!cellElement) {
+      return { width: 1, height: 1 };
+    }
+
+    const rect = cellElement.getBoundingClientRect();
+    const relX = (mousePos.x - rect.left) / rect.width; // 0-1 position within cell
+    const relY = (mousePos.y - rect.top) / rect.height; // 0-1 position within cell
+
+    // Edge threshold - if within this % of the edge, expand in that direction
+    const edgeThreshold = 0.35;
+
+    const nearRight = relX > (1 - edgeThreshold) && col + 1 < NB_COLS;
+    const nearBottom = relY > (1 - edgeThreshold) && row + 1 < NB_ROWS;
+
+    let desiredWidth = 1;
+    let desiredHeight = 1;
+
+    if (nearRight && maxW >= 2) desiredWidth = 2;
+    if (nearBottom && maxH >= 2) desiredHeight = 2;
+
+    return { width: desiredWidth, height: desiredHeight };
   };
 
   // HOVER
@@ -278,7 +343,11 @@ export default function Home() {
 
           const paletteItem = paletteItems.find((i) => i.id === cell.id)
           if (!paletteItem) {return}
-          const placement = getCellsForPlacement(row, col, paletteItem.maxW, paletteItem.maxH, tempGrid);
+          
+          // Get desired size based on mouse position within/between cells
+          const desiredSize = getDesiredSizeFromPosition(row, col, paletteItem.maxW, paletteItem.maxH);
+          const placement = getCellsForPlacementWithSize(row, col, desiredSize.width, desiredSize.height, paletteItem.maxW, paletteItem.maxH, tempGrid);
+          
           if (!placement) {
             setHighlightCells([]);
             setInvalidCells([{ row, col }]);
@@ -290,7 +359,10 @@ export default function Home() {
         }
       } else if (activeItem) {
         // Handle hovering for new component from palette
-        const placement = getCellsForPlacement(row, col, activeItem.maxW, activeItem.maxH);
+        // Get desired size based on mouse position (center=1x1, edge=expand)
+        const desiredSize = getDesiredSizeFromPosition(row, col, activeItem.maxW, activeItem.maxH);
+        const placement = getCellsForPlacementWithSize(row, col, desiredSize.width, desiredSize.height, activeItem.maxW, activeItem.maxH);
+        
         if (!placement) {
           setHighlightCells([]);
           setInvalidCells([{ row, col }]);
@@ -374,7 +446,10 @@ export default function Home() {
       // Pass the modified newGrid so it checks against the cleared state
       const paletteItem = paletteItems.find((i) => i.id === cell.id)
       if (!paletteItem) { return prevGrid}
-      const placement = getCellsForPlacement(toRow, toCol, paletteItem.maxW, paletteItem.maxH, newGrid);
+      
+      // Get desired size based on mouse position
+      const desiredSize = getDesiredSizeFromPosition(toRow, toCol, paletteItem.maxW, paletteItem.maxH);
+      const placement = getCellsForPlacementWithSize(toRow, toCol, desiredSize.width, desiredSize.height, paletteItem.maxW, paletteItem.maxH, newGrid);
       console.log("placement Item 2", placement)
       if (!placement) {
         return prevGrid
@@ -523,16 +598,28 @@ export default function Home() {
     col: number,
     reqWidth: number,
     reqHeight: number,
-    gridToCheck?: Cell[][]
+    gridToCheck?: Cell[][],
+    preferSmallest: boolean = false
   ) {
     const checkGrid = gridToCheck || grid;
 
-    // Try all dimension combinations from largest → smallest
+    // Try all dimension combinations
+    // When preferSmallest is true (Shift held), try smallest first for precise control
     let possibleSizes: { w: number; h: number }[] = [];
 
-    for (let h = reqHeight; h >= 1; h--) {
-      for (let w = reqWidth; w >= 1; w--) {
-        possibleSizes.push({ w, h });
+    if (preferSmallest) {
+      // Smallest first: 1x1, then 1x2/2x1, then 2x2
+      for (let h = 1; h <= reqHeight; h++) {
+        for (let w = 1; w <= reqWidth; w++) {
+          possibleSizes.push({ w, h });
+        }
+      }
+    } else {
+      // Largest first (default): 2x2, then 2x1/1x2, then 1x1
+      for (let h = reqHeight; h >= 1; h--) {
+        for (let w = reqWidth; w >= 1; w--) {
+          possibleSizes.push({ w, h });
+        }
       }
     }
     possibleSizes = possibleSizes.flatMap(({ w, h }) =>
@@ -570,5 +657,70 @@ export default function Home() {
     }
 
     return null; // no placement possible
+  }
+
+  // Try to place at a specific desired size, fall back to smaller if needed
+  function getCellsForPlacementWithSize(
+    row: number,
+    col: number,
+    desiredWidth: number,
+    desiredHeight: number,
+    maxWidth: number,
+    maxHeight: number,
+    gridToCheck?: Cell[][]
+  ) {
+    const checkGrid = gridToCheck || grid;
+
+    // Build sizes list starting with desired size, then fallbacks
+    const possibleSizes: { w: number; h: number }[] = [];
+    
+    // First try the desired size
+    if (desiredWidth <= maxWidth && desiredHeight <= maxHeight) {
+      possibleSizes.push({ w: desiredWidth, h: desiredHeight });
+    }
+    
+    // Then add fallback sizes (smaller than desired, down to 1x1)
+    for (let h = desiredHeight; h >= 1; h--) {
+      for (let w = desiredWidth; w >= 1; w--) {
+        if (w <= maxWidth && h <= maxHeight) {
+          // Avoid duplicates
+          if (!possibleSizes.some(s => s.w === w && s.h === h)) {
+            possibleSizes.push({ w, h });
+          }
+        }
+      }
+    }
+
+    // Try each size
+    for (const size of possibleSizes) {
+      const { w, h } = size;
+      let valid = true;
+      const cells: { row: number; col: number }[] = [];
+
+      for (let r = row; r < row + h; r++) {
+        for (let c = col; c < col + w; c++) {
+          if (row + h > NB_ROWS || col + w > NB_COLS) { valid = false; break; }
+          const cell = checkGrid[r][c];
+          if (!cell) { valid = false; break; }
+
+          if (cell.state === CellState.Disable || cell.state === CellState.Occupied) {
+            valid = false;
+            break;
+          }
+          cells.push({ row: r, col: c });
+        }
+        if (!valid) break;
+      }
+
+      if (valid) {
+        return {
+          width: w,
+          height: h,
+          cells
+        };
+      }
+    }
+
+    return null;
   }
 }  

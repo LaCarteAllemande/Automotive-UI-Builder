@@ -56,19 +56,15 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
   const minorTicks = 4;
   const totalTicks = majorTicks * minorTicks + 1;
 
-  const gaugeHeight = radius + 10 * scale; // Half-circle height
-  const readoutHeight = 30 * scale; // Space for km/h text
-  const totalHeight = gaugeHeight + readoutHeight;
-
   return (
     <div
       ref={containerRef}
       className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black overflow-hidden"
     >
       <div
-        className={`flex items-center shrink-0 ${isVerySmall ? "mb-1 mt-1" : "mb-2 mt-2"}`}
+        className={`flex items-center shrink-0 ${isVerySmall ? "mb-2 mt-2" : isSmall ? "mb-3 mt-3" : "mb-4 mt-4"}`}
       >
-        <div className="flex items-center space-x-2">
+        <div className={`flex items-center ${isVerySmall ? "space-x-3" : isSmall ? "space-x-4" : "space-x-5"}`}>
           <div
             className={`${isVerySmall ? "w-1.5 h-1.5" : "w-2 h-2"} rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}
           ></div>
@@ -84,7 +80,6 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
         style={{
           width: sizePx,
           height: radius + (isVerySmall ? 10 : 20),
-          marginBottom: isVerySmall ? 8 : isSmall ? 16 : 24,
         }}
       >
         {/* Tick marks */}
@@ -160,21 +155,20 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
             boxShadow: "0 0 10px rgba(0,200,255,0.8)",
           }}
         />
-
-        <div
-          className="text-center"
-          style={{
-            bottom: isVerySmall ? -25 : isSmall ? -35 : -40,
-            fontFamily: "Digital-7, monospace",
-            color: "rgba(6, 182, 212, 0.9)",
-            fontSize: isVerySmall ? 16 : isSmall ? 20 : 32,
-            letterSpacing: isVerySmall ? "1px" : "2px",
-            fontWeight: "bold",
-            textShadow: "0 0 8px rgba(0,255,255,0.5)",
-          }}
-        >
-          {speed} km/h
-        </div>
+      </div>
+      <div
+        className="text-center shrink-0"
+        style={{
+          marginTop: isVerySmall ? 8 : isSmall ? 12 : 16,
+          fontFamily: "Digital-7, monospace",
+          color: "rgba(6, 182, 212, 0.9)",
+          fontSize: isVerySmall ? 16 : isSmall ? 20 : 32,
+          letterSpacing: isVerySmall ? "1px" : "2px",
+          fontWeight: "bold",
+          textShadow: "0 0 8px rgba(0,255,255,0.5)",
+        }}
+      >
+        {speed} km/h
       </div>
     </div>
   );

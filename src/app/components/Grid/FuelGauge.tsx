@@ -58,10 +58,6 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({
   const majorTicks = 5;
   const totalTicks = majorTicks;
 
-  const gaugeHeight = radius + 10 * scale;
-  const labelHeight = 25 * scale;
-  const totalHeight = gaugeHeight + labelHeight;
-
   return (
     <div
       ref={containerRef}
@@ -116,7 +112,7 @@ export const FuelGauge: React.FC<FuelGaugeProps> = ({
               style={{
                 position: "absolute",
                 left: "50%",
-                bottom: 10 * scale,
+                bottom: 0,
                 width: tickWidth,
                 height: tickLength,
                 background: color,
