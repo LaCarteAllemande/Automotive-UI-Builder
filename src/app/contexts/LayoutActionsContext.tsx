@@ -59,11 +59,14 @@ export function LayoutActionsProvider({
 
     let possibleSizes: { w: number; h: number }[] = [];
 
+    // Try largest sizes first (standard grid behavior)
+    // Components use maximum size when space allows, smaller when constrained
     for (let h = reqHeight; h >= 1; h--) {
       for (let w = reqWidth; w >= 1; w--) {
         possibleSizes.push({ w, h });
       }
     }
+    // Add alternate orientations for non-square sizes
     possibleSizes = possibleSizes.flatMap(({ w, h }) =>
       w === h ? [{ w, h }] : [{ w, h }, { w: h, h: w }]
     );
@@ -115,7 +118,11 @@ export function LayoutActionsProvider({
       return { success: false, message: `Invalid position: row ${row}, col ${col}. Grid is ${NB_ROWS}x${NB_COLS}` };
     }
 
-    const placement = getCellsForPlacement(row, col, component.maxW, component.maxH);
+    // Force fuel gauge to always be 1x1
+    const maxW = componentId === "fuel" ? 1 : component.maxW;
+    const maxH = componentId === "fuel" ? 1 : component.maxH;
+
+    const placement = getCellsForPlacement(row, col, maxW, maxH);
 
     if (!placement) {
       return { success: false, message: `Cannot place "${component.label}" at row ${row}, col ${col} - not enough space or cells occupied` };
@@ -124,15 +131,19 @@ export function LayoutActionsProvider({
     setGrid((prevGrid) => {
       const newGrid = prevGrid.map((r) => [...r]);
 
+      // Force fuel gauge to always be 1x1
+      const finalWidth = componentId === "fuel" ? 1 : placement.width;
+      const finalHeight = componentId === "fuel" ? 1 : placement.height;
+
       newGrid[row][col] = {
         id: component.id,
-        width: placement.width,
-        height: placement.height,
+        width: finalWidth,
+        height: finalHeight,
         state: CellState.Occupied
       };
 
-      for (let r = row; r < row + placement.height; r++) {
-        for (let c = col; c < col + placement.width; c++) {
+      for (let r = row; r < row + finalHeight; r++) {
+        for (let c = col; c < col + finalWidth; c++) {
           if (r < NB_ROWS && c < NB_COLS) {
             const cell = newGrid[r][c];
             if ((r !== row || c !== col) && cell) {
@@ -151,7 +162,9 @@ export function LayoutActionsProvider({
       )
     );
 
-    return { success: true, message: `Placed "${component.label}" at row ${row}, col ${col} (${placement.width}x${placement.height})` };
+    const finalWidth = componentId === "fuel" ? 1 : placement.width;
+    const finalHeight = componentId === "fuel" ? 1 : placement.height;
+    return { success: true, message: `Placed "${component.label}" at row ${row}, col ${col} (${finalWidth}x${finalHeight})` };
   }, [paletteItems, getCellsForPlacement, setGrid, setPaletteItems]);
 
   const removeComponent = useCallback((row: number, col: number): { success: boolean; message: string } => {
@@ -235,7 +248,11 @@ export function LayoutActionsProvider({
       return { success: false, message: `Component configuration not found for "${cell.id}"` };
     }
 
-    const placement = getCellsForPlacement(toRow, toCol, paletteItem.maxW, paletteItem.maxH, tempGrid);
+    // Force fuel gauge to always be 1x1
+    const maxW = cell.id === "fuel" ? 1 : paletteItem.maxW;
+    const maxH = cell.id === "fuel" ? 1 : paletteItem.maxH;
+
+    const placement = getCellsForPlacement(toRow, toCol, maxW, maxH, tempGrid);
 
     if (!placement) {
       return { success: false, message: `Cannot move "${componentName}" to row ${toRow}, col ${toCol} - not enough space or cells occupied` };
@@ -258,17 +275,21 @@ export function LayoutActionsProvider({
         }
       }
 
+      // Force fuel gauge to always be 1x1
+      const finalWidth = cell.id === "fuel" ? 1 : placement.width;
+      const finalHeight = cell.id === "fuel" ? 1 : placement.height;
+
       // Place at new position
       newGrid[toRow][toCol] = {
         id: cell.id,
-        width: placement.width,
-        height: placement.height,
+        width: finalWidth,
+        height: finalHeight,
         state: CellState.Occupied,
       };
 
       // Disable cells occupied by the component
-      for (let r = toRow; r < toRow + placement.height; r++) {
-        for (let c = toCol; c < toCol + placement.width; c++) {
+      for (let r = toRow; r < toRow + finalHeight; r++) {
+        for (let c = toCol; c < toCol + finalWidth; c++) {
           const cell = newGrid[r]?.[c];
           if ((r !== toRow || c !== toCol) && r < NB_ROWS && c < NB_COLS && cell) {
             cell.state = CellState.Disable;

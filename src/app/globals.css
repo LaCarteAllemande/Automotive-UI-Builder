@@ -3,6 +3,18 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  
+  --auto-text-primary: 2rem;      /* 32dp - for main information */
+  --auto-text-secondary: 1.5rem;  /* 24dp - for supporting info */
+  --auto-text-label: 0.875rem;    /* 14dp - for labels */
+  
+  --auto-touch-min: 76px;         /* Minimum touch target size */
+  --auto-touch-gap: 23px;         /* Minimum gap between touch targets */
+  --auto-touch-large: 96px;       /* Large primary buttons */
+  
+  --auto-spacing-sm: 8px;
+  --auto-spacing-md: 16px;
+  --auto-spacing-lg: 24px;
 }
 
 html, body {
@@ -51,4 +63,57 @@ body {
 /* Custom hover effects */
 .hover\:scale-102:hover {
   transform: scale(1.02);
+}
+
+.auto-touch-target {
+  min-width: var(--auto-touch-min);
+  min-height: var(--auto-touch-min);
+}
+
+.auto-touch-target-lg {
+  min-width: var(--auto-touch-large);
+  min-height: var(--auto-touch-large);
+}
+
+/* Automotive spacing between touch targets */
+.auto-gap {
+  gap: var(--auto-touch-gap);
+}
+
+/* Automotive Typography */
+.auto-text-primary {
+  font-size: var(--auto-text-primary);
+  line-height: 1.2;
+}
+
+.auto-text-secondary {
+  font-size: var(--auto-text-secondary);
+  line-height: 1.3;
+}
+
+/* High contrast focus states for accessibility */
+.auto-focus:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* High contrast text for critical information */
+.auto-text-high-contrast {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.auto-text-high-contrast-dark {
+  color: rgba(0, 0, 0, 0.95);
+}
+
+/* Disabled state styling - clearly distinguish inactive features */
+.auto-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Active state - clearly visible for driving */
+.auto-active {
+  box-shadow: 0 0 0 3px currentColor;
 }

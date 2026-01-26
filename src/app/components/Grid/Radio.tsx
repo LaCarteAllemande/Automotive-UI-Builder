@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
@@ -35,102 +35,127 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
     setFrequency(parseFloat(next.toFixed(1)));
   };
 
-  // Scale based on container dimensions
-  const scale = Math.min(size.width / 300, size.height / 200);
-  const isCompact = size.height < 150;
+  const isSmall = span?.height === 1;
+  const isNarrow = span?.width === 1; // 1x2 layout
+  const isWide = span?.width === 2 && span?.height === 1; // 2x1 layout
+  const isConstrained = isNarrow || isWide; // Either narrow or wide layout
 
-  // Scaled values
-  const frequencyFontSize = Math.max(24, 48 * scale);
-  const mhzFontSize = Math.max(12, 16 * scale);
-  const iconSize = Math.max(16, 24 * scale);
-  const buttonSize = Math.max(32, 44 * scale);
-  const headerIconSize = Math.max(14, 18 * scale);
-  const headerFontSize = Math.max(10, 14 * scale);
-  const padding = Math.max(12, 20 * scale);
+  const [interactionFeedback, setInteractionFeedback] = useState<string | null>(
+    null,
+  );
+  const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Check if there's enough space for presets
-  const showPresets = span?.width === 2 && !isCompact && size.width >= 280 && size.height >= 200;
+  const stepFrequencyWithFeedback = (amount: number, direction: string) => {
+    // Immediate visual feedback (< 0.25s) - Principle: Provide quick responses
+    setInteractionFeedback(
+      direction === "left" ? "Tuning down..." : "Tuning up...",
+    );
+    if (feedbackTimeoutRef.current) {
+      clearTimeout(feedbackTimeoutRef.current);
+    }
+    feedbackTimeoutRef.current = setTimeout(() => {
+      setInteractionFeedback(null);
+    }, 250);
+
+    stepFrequency(amount);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimeoutRef.current) {
+        clearTimeout(feedbackTimeoutRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div
       ref={containerRef}
-      className="w-full h-full rounded-2xl flex flex-col items-center justify-center select-none border border-cyan-200/10 shadow-[0_0_20px_rgba(0,255,255,0.05)] bg-gradient-to-b from-black via-[#020617] to-black text-cyan-300 overflow-hidden"
-      style={{ padding }}
+      className={`
+        w-full h-full rounded-2xl
+        flex flex-col items-center  select-none
+        border border-cyan-200/10
+        shadow-[0_0_20px_rgba(0,255,255,0.05)]
+        bg-gradient-to-b from-black via-[#020617] to-black
+        text-cyan-300
+        ${isSmall ? "p-4 justify-center " : "p-6 justify-between"}
+      `}
     >
-      {/* Header */}
-      {!isCompact && (
-        <div className="flex justify-between items-center w-full mb-2">
-          <div className="flex items-center gap-2 text-cyan-400" style={{ fontSize: headerFontSize }}>
-            <Radio size={headerIconSize} />
-            <span className="tracking-wider opacity-80">RADIO</span>
-          </div>
+      {/* Header - Principle: Keep information glanceable */}
+      <div
+        className={`flex items-center w-full ${isConstrained ? "mb-1" : "mb-2"} shrink-0`}
+      >
+        <div className="flex items-center space-x-2">
+          <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
+          <span
+            className={`${isConstrained ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}
+          >
+            RADIO
+          </span>
+        </div>
+      </div>
+
+      {/* Interaction Feedback - Principle: Provide quick responses */}
+      {interactionFeedback && (
+        <div
+          className={`${isConstrained ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} text-cyan-600 dark:text-cyan-400 ${isConstrained ? "mb-1" : "mb-2"} text-center transition-opacity duration-200 shrink-0`}
+        >
+          {interactionFeedback}
         </div>
       )}
 
-      {/* Main Frequency Display */}
       <div
-        className={`${showPresets ? '' : 'flex-1'} flex items-center justify-center relative text-shadow-cyan`}
-        style={{ fontSize: frequencyFontSize, letterSpacing: `${0.15 * scale}em` }}
+        className={`font-[Digital-7] font-bold flex items-center justify-center relative text-cyan-800 dark:text-cyan-300 drop-shadow-[0_0_8px_rgba(0,255,255,0.5)] ${isConstrained ? "text-3xl tracking-[0.1em] flex-1 min-h-0" : isSmall ? "text-5xl tracking-[0.15em]" : "text-6xl tracking-[0.25em]"}`}
       >
-        {!isCompact && (
-          <div
-            className="absolute rounded-full blur-3xl opacity-20 bg-cyan-500/50"
-            style={{
-              width: frequencyFontSize * 3,
-              height: frequencyFontSize * 2,
-            }}
-          />
-        )}
-
-        <span className="font-[Digital-7]">{frequency.toFixed(1)}</span>
-
-        <span
-          className="ml-2 opacity-60"
-          style={{ fontSize: mhzFontSize }}
-        >
-          MHz
+        <span className="whitespace-nowrap">
+          {frequency.toFixed(1)}
+          <span
+            className={`ml-1 opacity-70 ${isConstrained ? "text-lg" : "auto-text-secondary"}`}
+          >
+            MHz
+          </span>
         </span>
       </div>
 
-      {/* Controls */}
-      <div className="flex items-center" style={{ gap: isCompact ? 8 : 16 * scale, marginTop: 8 * scale }}>
+      <div className="flex shrink-0 auto-gap mt-2">
         <button
-          onClick={() => stepFrequency(-0.2)}
-          className="icon-button flex items-center justify-center rounded-full border border-cyan-300/30 hover:border-cyan-300/60 transition"
-          style={{ width: buttonSize, height: buttonSize }}
+          onClick={() => stepFrequencyWithFeedback(-0.2, "left")}
+          className="auto-touch-target rounded-full bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 transition-all flex items-center justify-center text-cyan-800 dark:text-cyan-300 auto-focus"
+          aria-label="Tune down"
         >
-          <ChevronLeft size={iconSize} />
+          <ChevronLeft size={28} />
         </button>
 
         <button
-          onClick={() => stepFrequency(+0.2)}
-          className="icon-button flex items-center justify-center rounded-full border border-cyan-300/30 hover:border-cyan-300/60 transition"
-          style={{ width: buttonSize, height: buttonSize }}
+          onClick={() => stepFrequencyWithFeedback(+0.2, "right")}
+          className="auto-touch-target rounded-full bg-cyan-100/50 dark:bg-cyan-500/10 border border-cyan-400/40 dark:border-cyan-300/20 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20 active:scale-95 transition-all flex items-center justify-center text-cyan-800 dark:text-cyan-300 auto-focus"
+          aria-label="Tune up"
         >
-          <ChevronRight size={iconSize} />
+          <ChevronRight size={28} />
         </button>
       </div>
 
-      {/* Preset Buttons — hidden in compact mode or when too small */}
-      {showPresets && (
-        <div
-          className="flex flex-wrap justify-center tracking-wider w-full"
-          style={{
-            gap: Math.min(8, 6 * scale),
-            marginTop: Math.min(16, 12 * scale),
-            fontSize: Math.max(9, Math.min(12, 11 * scale))
-          }}
-        >
+      {span?.width === 2 && span?.height !== 1 && (
+        <div className="flex auto-gap mt-4 shrink-0 flex-wrap justify-center">
           {presetStations.map((st, i) => (
             <button
               key={i}
-              onClick={() => setFrequency(st)}
-              className={`
-                rounded-md border border-cyan-300/20
-                hover:border-cyan-300/60 transition whitespace-nowrap
-                ${frequency === st ? "bg-cyan-500/20 text-cyan-100" : "text-cyan-400/70"}
-              `}
-              style={{ padding: `${Math.min(4, 3 * scale)}px ${Math.min(10, 8 * scale)}px` }}
+              onClick={() => {
+                setInteractionFeedback(`Tuning to ${st.toFixed(1)}...`);
+                if (feedbackTimeoutRef.current) {
+                  clearTimeout(feedbackTimeoutRef.current);
+                }
+                feedbackTimeoutRef.current = setTimeout(() => {
+                  setInteractionFeedback(null);
+                }, 250);
+                setFrequency(st);
+              }}
+              className={`auto-touch-target px-4 rounded-lg border-2 font-semibold text-base transition-all active:scale-95 auto-focus flex items-center justify-center ${
+                frequency === st
+                  ? "bg-cyan-500/40 dark:bg-cyan-500/30 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100"
+                  : "bg-cyan-100/50 dark:bg-cyan-500/10 border-cyan-400/40 dark:border-cyan-300/20 text-cyan-800 dark:text-cyan-300 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20"
+              }`}
+              aria-label={`Preset ${i + 1}: ${st.toFixed(1)} MHz`}
             >
               {st.toFixed(1)}
             </button>

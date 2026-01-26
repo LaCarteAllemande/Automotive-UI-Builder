@@ -16,66 +16,63 @@ export const WarningComponent: React.FC<ComponentInterface> = ({ span }) => {
         { id: "tire", label: "Low tire pressure", severity: 2 },
         { id: "oil", label: "Engine oil low", severity: 3 },
       ]
+  const isSmall = span?.width === 1 && span?.height === 1;
+  
   const severityColor = (sev: Warning["severity"]) => {
     return {
-      1: "text-yellow-300 border-yellow-300/30 shadow-yellow-400/20",
-      2: "text-orange-300 border-orange-300/40 shadow-orange-400/30",
-      3: "text-red-400 border-red-500/60 shadow-red-500/50",
+      1: "text-yellow-700 dark:text-yellow-300 border-yellow-500/40 dark:border-yellow-300/30",
+      2: "text-orange-700 dark:text-orange-300 border-orange-500/40 dark:border-orange-300/40",
+      3: "text-red-700 dark:text-red-400 border-red-600/60 dark:border-red-500/60",
     }[sev];
   };
 
   return (
     <div
       className={`
-        relative w-full h-full rounded-xl p-4
-        flex flex-col overflow-hidden backdrop-blur-md
-        border border-red-400/10
-        shadow-[0_0_15px_rgba(255,0,0,0.05)]
-        text-red-400
+        relative w-full h-full rounded-2xl
+        flex flex-col overflow-hidden
+        border border-red-400/30 dark:border-red-500/30
+        shadow-[0_0_25px_rgba(255,0,0,0.1)] dark:shadow-[0_0_25px_rgba(255,0,0,0.1)]
+        bg-gradient-to-b from-white via-red-50/20 to-white dark:from-black dark:via-[#1a0a0a] dark:to-black
+        text-red-600 dark:text-red-400
         select-none
+        ${isSmall ? "p-2" : "p-4"}
       `}
     >
-      {/* Header */}
-      <div className="flex w-full items-center justify-between">
-        <div className="flex gap-2 items-center text-red-500 ">
-          <AlertTriangle size={22} className="animate-pulse" />
-          <span className="font-semibold tracking-wider">SYSTEM WARNINGS</span>
+      {/* Header - Principle: Keep information glanceable */}
+      <div className={`flex w-full items-center justify-between shrink-0 ${isSmall ? "mb-1" : "mb-2"}`}>
+        <div className="flex items-center space-x-1.5 min-w-0">
+          <div className={`${isSmall ? "w-1.5 h-1.5" : "w-2 h-2"} rounded-full bg-red-500 dark:bg-red-400 shadow-[0_0_4px_rgba(255,0,0,0.5)] shrink-0`}></div>
+          <span className={`font-bold tracking-wider text-red-700 dark:text-red-400 truncate ${isSmall ? "text-[10px]" : "text-sm"}`}>
+            {isSmall ? "WARN" : "WARNINGS"}
+          </span>
         </div>
 
         {warnings.length > 0 && (
-          <span className="px-3 py-1 rounded-md bg-red-500/30 text-xs text-white shadow-sm">
+          <span className={`${isSmall ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"} rounded-lg bg-red-500/40 dark:bg-red-500/30 font-bold text-white shadow-md shrink-0`}>
             {warnings.length}
           </span>
         )}
       </div>
 
-      {/* No warnings */}
       {warnings.length === 0 && (
-        <div className="flex flex-1 items-center justify-center text-green-300/80 tracking-wide text-sm">
-          ✔ All systems OK
+        <div className={`flex flex-1 items-center justify-center text-green-600 dark:text-green-400 tracking-wide font-semibold ${isSmall ? "text-base" : "auto-text-secondary"}`}>
+          {isSmall ? "✔ OK" : "✔ All systems OK"}
         </div>
       )}
 
-      {/* Warnings List */}
       {warnings.length > 0 && (
         <div
-          className={`
-            grid gap-3 mt-4
-            grid-cols-1 text-xs}
-          `}
+          className={`grid grid-cols-1 flex-1 min-h-0 overflow-y-auto ${isSmall ? "gap-2 mt-1" : "auto-gap mt-2"}`}
         >
           {warnings.map((warning) => (
             <div
               key={warning.id}
-              className={`
-                px-3 py-2 rounded-md border flex justify-between items-center
-                bg-black/30 backdrop-blur-md text-sm
-                animate-glow
-                ${severityColor(warning.severity)}
-              `}
+              className={`rounded-lg border-2 flex justify-between items-center bg-red-50/50 dark:bg-red-950/30 font-semibold ${isSmall ? "px-3 py-2 text-base" : "px-4 py-3 auto-text-secondary"} ${severityColor(warning.severity)} shrink-0`}
+              style={{ minHeight: isSmall ? '48px' : '56px' }}
             >
-              <span>{warning.label}</span>
-              <XCircle size={16} opacity={0.8} />
+              <span className="flex-1 truncate pr-2">{warning.label}</span>
+              <XCircle size={isSmall ? 18 : 24} className="shrink-0" />
             </div>
           ))}
         </div>

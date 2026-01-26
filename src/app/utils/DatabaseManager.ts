@@ -97,7 +97,14 @@ export const loadGridById = async (gridId: number): Promise<Cell[][]> => {
 };
 
 
-export const supabase = createClient(
-    "https://qmtnzmvulwfqswqovgsd.supabase.co",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFtdG56bXZ1bHdmcXN3cW92Z3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ3NzUzNDYsImV4cCI6MjA4MDM1MTM0Nn0.sQvw0L2ZBMV71VsSq5HRSWb_k_vTtfbZwSQFPibuRDU"
-);
+// Get Supabase credentials from environment variables
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error(
+    "Missing Supabase environment variables. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file."
+  );
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
