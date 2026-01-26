@@ -8,6 +8,25 @@ const presetStations = [90.1, 93.7, 98.3, 102.4, 106.7];
 
 export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
   const [frequency, setFrequency] = useState(98.3);
+  const [size, setSize] = useState({ width: 300, height: 200 });
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Measure container and update size
+  useEffect(() => {
+    const updateSize = () => {
+      if (containerRef.current) {
+        const { width, height } = containerRef.current.getBoundingClientRect();
+        setSize({ width, height });
+      }
+    };
+
+    updateSize();
+    const resizeObserver = new ResizeObserver(updateSize);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+    return () => resizeObserver.disconnect();
+  }, []);
 
   const stepFrequency = (amount: number) => {
     let next = frequency + amount;
@@ -21,19 +40,23 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
   const isWide = span?.width === 2 && span?.height === 1; // 2x1 layout
   const isConstrained = isNarrow || isWide; // Either narrow or wide layout
 
-  const [interactionFeedback, setInteractionFeedback] = useState<string | null>(null);
+  const [interactionFeedback, setInteractionFeedback] = useState<string | null>(
+    null,
+  );
   const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const stepFrequencyWithFeedback = (amount: number, direction: string) => {
     // Immediate visual feedback (< 0.25s) - Principle: Provide quick responses
-    setInteractionFeedback(direction === "left" ? "Tuning down..." : "Tuning up...");
+    setInteractionFeedback(
+      direction === "left" ? "Tuning down..." : "Tuning up...",
+    );
     if (feedbackTimeoutRef.current) {
       clearTimeout(feedbackTimeoutRef.current);
     }
     feedbackTimeoutRef.current = setTimeout(() => {
       setInteractionFeedback(null);
     }, 250);
-    
+
     stepFrequency(amount);
   };
 
@@ -47,27 +70,36 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
 
   return (
     <div
+      ref={containerRef}
       className={`
         w-full h-full rounded-2xl
-        flex flex-col items-center select-none overflow-hidden
-        border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30
-        shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10
-        bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black
-        text-cyan-700 dark:text-cyan-300
-        ${isConstrained ? "p-3 justify-center" : isSmall ? "p-4 justify-center" : "p-6 justify-between"}
+        flex flex-col items-center  select-none
+        border border-cyan-200/10
+        shadow-[0_0_20px_rgba(0,255,255,0.05)]
+        bg-gradient-to-b from-black via-[#020617] to-black
+        text-cyan-300
+        ${isSmall ? "p-4 justify-center " : "p-6 justify-between"}
       `}
     >
       {/* Header - Principle: Keep information glanceable */}
-      <div className={`flex items-center w-full ${isConstrained ? "mb-1" : "mb-2"} shrink-0`}>
+      <div
+        className={`flex items-center w-full ${isConstrained ? "mb-1" : "mb-2"} shrink-0`}
+      >
         <div className="flex items-center space-x-2">
           <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
-          <span className={`${isConstrained ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>RADIO</span>
+          <span
+            className={`${isConstrained ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}
+          >
+            RADIO
+          </span>
         </div>
       </div>
 
       {/* Interaction Feedback - Principle: Provide quick responses */}
       {interactionFeedback && (
-        <div className={`${isConstrained ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} text-cyan-600 dark:text-cyan-400 ${isConstrained ? "mb-1" : "mb-2"} text-center transition-opacity duration-200 shrink-0`}>
+        <div
+          className={`${isConstrained ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} text-cyan-600 dark:text-cyan-400 ${isConstrained ? "mb-1" : "mb-2"} text-center transition-opacity duration-200 shrink-0`}
+        >
           {interactionFeedback}
         </div>
       )}
@@ -77,7 +109,9 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
       >
         <span className="whitespace-nowrap">
           {frequency.toFixed(1)}
-          <span className={`ml-1 opacity-70 ${isConstrained ? "text-lg" : "auto-text-secondary"}`}>
+          <span
+            className={`ml-1 opacity-70 ${isConstrained ? "text-lg" : "auto-text-secondary"}`}
+          >
             MHz
           </span>
         </span>
@@ -117,10 +151,10 @@ export const RadioComponent: React.FC<ComponentInterface> = ({ span }) => {
                 setFrequency(st);
               }}
               className={`auto-touch-target px-4 rounded-lg border-2 font-semibold text-base transition-all active:scale-95 auto-focus flex items-center justify-center ${
-                  frequency === st
-                    ? "bg-cyan-500/40 dark:bg-cyan-500/30 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100"
-                    : "bg-cyan-100/50 dark:bg-cyan-500/10 border-cyan-400/40 dark:border-cyan-300/20 text-cyan-800 dark:text-cyan-300 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20"
-                }`}
+                frequency === st
+                  ? "bg-cyan-500/40 dark:bg-cyan-500/30 border-cyan-600/60 dark:border-cyan-400/50 text-cyan-900 dark:text-cyan-100"
+                  : "bg-cyan-100/50 dark:bg-cyan-500/10 border-cyan-400/40 dark:border-cyan-300/20 text-cyan-800 dark:text-cyan-300 hover:bg-cyan-200/50 dark:hover:bg-cyan-500/20"
+              }`}
               aria-label={`Preset ${i + 1}: ${st.toFixed(1)} MHz`}
             >
               {st.toFixed(1)}

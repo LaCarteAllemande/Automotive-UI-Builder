@@ -1,10 +1,29 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
 export const Clock: React.FC<ComponentInterface> = ({ span }) => {
   const [time, setTime] = useState(new Date());
+  const [size, setSize] = useState({ width: 300, height: 150 });
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Measure container and update size
+  useEffect(() => {
+    const updateSize = () => {
+      if (containerRef.current) {
+        const { width, height } = containerRef.current.getBoundingClientRect();
+        setSize({ width, height });
+      }
+    };
+
+    updateSize();
+    const resizeObserver = new ResizeObserver(updateSize);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+    return () => resizeObserver.disconnect();
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -19,6 +38,7 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
       hour12: false,
     });
 
+  // Scale based on container dimensions
   const isSmall = span?.width === 1;
 
   const timeSize = isSmall ? "text-4xl" : "auto-text-primary";
@@ -28,6 +48,7 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
 
   return (
     <div
+      ref={containerRef}
       className={`
         w-full h-full rounded-2xl
         flex flex-col items-center justify-center
@@ -41,7 +62,11 @@ export const Clock: React.FC<ComponentInterface> = ({ span }) => {
       {/* Header - Principle: Keep information glanceable */}
       <div className="absolute top-3 left-4 flex items-center space-x-2">
         <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
-        <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>CLOCK</span>
+        <span
+          className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}
+        >
+          CLOCK
+        </span>
       </div>
 
       {/* Time - Principle: Convey tasks & states at a glance, readable in 2 seconds */}

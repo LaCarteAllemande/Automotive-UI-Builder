@@ -1,16 +1,41 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
 interface SpeedometerProps extends ComponentInterface {
   maxSpeed?: number;
 }
 
-export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }) => {
+export const Speedometer: React.FC<SpeedometerProps> = ({
+  span,
+  maxSpeed = 200,
+}) => {
   const [speed, setSpeed] = useState(0);
+  const [size, setSize] = useState(200);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Example: animate speed randomly
+  // Measure container and update size
+  useEffect(() => {
+    const updateSize = () => {
+      if (containerRef.current) {
+        const { width, height } = containerRef.current.getBoundingClientRect();
+        // Use the smaller dimension to ensure it fits, leave room for the readout
+        const availableHeight = height - 40; // Reserve space for km/h text
+        const newSize = Math.min(width * 0.9, availableHeight * 1.6);
+        setSize(Math.max(100, newSize)); // Minimum size of 100px
+      }
+    };
+
+    updateSize();
+    const resizeObserver = new ResizeObserver(updateSize);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  // Animate speed randomly
   useEffect(() => {
     const interval = setInterval(() => {
       setSpeed(Math.floor(Math.random() * maxSpeed));
@@ -31,30 +56,59 @@ export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }
   const minorTicks = 4;
   const totalTicks = majorTicks * minorTicks + 1;
 
+  const gaugeHeight = radius + 10 * scale; // Half-circle height
+  const readoutHeight = 30 * scale; // Space for km/h text
+  const totalHeight = gaugeHeight + readoutHeight;
+
   return (
     <div
+      ref={containerRef}
       className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black overflow-hidden"
     >
-      <div className={`flex items-center shrink-0 ${isVerySmall ? "mb-1 mt-1" : "mb-2 mt-2"}`}>
+      <div
+        className={`flex items-center shrink-0 ${isVerySmall ? "mb-1 mt-1" : "mb-2 mt-2"}`}
+      >
         <div className="flex items-center space-x-2">
-          <div className={`${isVerySmall ? "w-1.5 h-1.5" : "w-2 h-2"} rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}></div>
-          <span className={`${isVerySmall ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>SPEED</span>
+          <div
+            className={`${isVerySmall ? "w-1.5 h-1.5" : "w-2 h-2"} rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]`}
+          ></div>
+          <span
+            className={`${isVerySmall ? "text-[10px]" : isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}
+          >
+            SPEED
+          </span>
         </div>
       </div>
-      <div 
-        className="relative rounded-full flex-shrink-0" 
-        style={{ 
-          width: sizePx, 
+      <div
+        className="relative rounded-full flex-shrink-0"
+        style={{
+          width: sizePx,
           height: radius + (isVerySmall ? 10 : 20),
-          marginBottom: isVerySmall ? 8 : isSmall ? 16 : 24
+          marginBottom: isVerySmall ? 8 : isSmall ? 16 : 24,
         }}
       >
         {/* Tick marks */}
         {Array.from({ length: totalTicks }).map((_, i) => {
           const angle = -120 + (i * 240) / (totalTicks - 1);
           const isMajor = i % minorTicks === 0;
-          const tickLength = isMajor ? (isVerySmall ? 6 : isSmall ? 10 : 20) : (isVerySmall ? 3 : isSmall ? 5 : 10);
-          const tickWidth = isMajor ? (isVerySmall ? 2 : 3) : (isVerySmall ? 1 : 1.5);
+          const tickLength = isMajor
+            ? isVerySmall
+              ? 6
+              : isSmall
+                ? 10
+                : 20
+            : isVerySmall
+              ? 3
+              : isSmall
+                ? 5
+                : 10;
+          const tickWidth = isMajor
+            ? isVerySmall
+              ? 2
+              : 3
+            : isVerySmall
+              ? 1
+              : 1.5;
 
           return (
             <div
@@ -108,7 +162,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({ span, maxSpeed = 200 }
         />
 
         <div
-          className="absolute w-full text-center"
+          className="text-center"
           style={{
             bottom: isVerySmall ? -25 : isSmall ? -35 : -40,
             fontFamily: "Digital-7, monospace",

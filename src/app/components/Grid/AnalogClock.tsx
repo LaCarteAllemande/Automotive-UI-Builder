@@ -1,10 +1,31 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { ComponentInterface } from "../models/ComponentInterface";
 
-export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
+export const AnalogClock: React.FC<ComponentInterface> = () => {
   const [now, setNow] = useState(new Date());
+  const [size, setSize] = useState(200);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Measure container and update size
+  useEffect(() => {
+    const updateSize = () => {
+      if (containerRef.current) {
+        const { width, height } = containerRef.current.getBoundingClientRect();
+        // Use the smaller dimension to ensure the clock fits as a circle
+        const newSize = Math.min(width, height) * 0.9;
+        setSize(Math.max(80, newSize));
+      }
+    };
+
+    updateSize();
+    const resizeObserver = new ResizeObserver(updateSize);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+    return () => resizeObserver.disconnect();
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -19,27 +40,18 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
   const minuteDeg = minutes * 6 + seconds * 0.1;
   const hourDeg = (hours % 12) * 30 + minutes * 0.5;
 
-  // Slightly larger sizes
-  const isSmall = span?.width === 1 || span?.height === 1;
-  const sizePx = isSmall ? 140 : 360; // Increased
-  const sizeClass = isSmall ? "w-[140px] h-[140px]" : "w-[360px] h-[360px]";
+  const scale = size / 200; // Base scale factor (200px is our reference size)
 
   return (
     <div
-      className="flex flex-col items-center justify-center w-full h-full rounded-2xl border border-cyan-200/10 dark:border-cyan-200/10 border-cyan-600/30 shadow-[0_0_25px_rgba(0,255,255,0.05)] dark:shadow-[0_0_25px_rgba(0,255,255,0.05)] shadow-cyan-500/10 bg-gradient-to-b from-white via-cyan-50/50 to-white dark:from-black dark:via-[#020617] dark:to-black"
+      ref={containerRef}
+      className="flex items-center justify-center w-full h-full text-white rounded-xl overflow-hidden"
     >
-      {/* Header - Principle: Keep information glanceable */}
-      <div className="flex items-center mb-2 mt-2">
-        <div className="flex items-center space-x-2">
-          <div className="w-2 h-2 rounded-full bg-cyan-600 dark:bg-cyan-400 shadow-[0_0_4px_rgba(0,255,255,0.5)] dark:shadow-[0_0_4px_rgba(0,255,255,0.5)]"></div>
-          <span className={`${isSmall ? "text-xs" : "text-sm"} font-bold text-cyan-700 dark:text-cyan-300 tracking-wider`}>ANALOG CLOCK</span>
-        </div>
-      </div>
       <div
-        className={`relative ${sizeClass} rounded-full flex items-center justify-center`}
+        className="relative rounded-full flex items-center justify-center"
         style={{
-          minWidth: `${sizePx}px`,
-          minHeight: `${sizePx}px`,
+          width: size,
+          height: size,
           background:
             "radial-gradient(circle at 50% 50%, rgba(255,255,255,0), rgba(0,0,0,0))",
           backdropFilter: "blur(6px)",
@@ -55,15 +67,14 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
           }}
         />
 
-
         {/* hour hand */}
         <div
           style={{
             position: "absolute",
             left: "50%",
             top: "50%",
-            width: isSmall ? 8 : 12,
-            height: `${sizePx * 0.28}px`,
+            width: 10 * scale,
+            height: size * 0.28,
             transform: `translateX(-50%) translateY(-100%) rotate(${hourDeg}deg)`,
             transformOrigin: "50% 100%",
             borderRadius: 10,
@@ -78,8 +89,8 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
             position: "absolute",
             left: "50%",
             top: "50%",
-            width: isSmall ? 6 : 12,
-            height: `${sizePx * 0.38}px`,
+            width: 8 * scale,
+            height: size * 0.38,
             transform: `translateX(-50%) translateY(-100%) rotate(${minuteDeg}deg)`,
             transformOrigin: "50% 100%",
             borderRadius: 10,
@@ -94,8 +105,8 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
             position: "absolute",
             left: "50%",
             top: "50%",
-            width: isSmall ? 3 : 4,
-            height: `${sizePx * 0.45}px`,
+            width: 3 * scale,
+            height: size * 0.45,
             transform: `translateX(-50%) translateY(-100%) rotate(${secondDeg}deg)`,
             transformOrigin: "50% 100%",
             borderRadius: 2,
@@ -111,8 +122,8 @@ export const AnalogClock: React.FC<ComponentInterface> = ({ span }) => {
             left: "50%",
             top: "50%",
             transform: "translate(-50%, -50%)",
-            width: isSmall ? 10 : 14,
-            height: isSmall ? 10 : 14,
+            width: 12 * scale,
+            height: 12 * scale,
             borderRadius: 9999,
             background: "rgba(255,255,255,1)",
             boxShadow: "0 0 14px rgba(255,255,255,0.8)",
